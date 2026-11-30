@@ -1,0 +1,28 @@
+# Segredos — nunca versionar
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Node / ferramentas
+node_modules/
+
+# Supabase CLI (estado local)
+supabase/.temp/
+supabase/.branches/
+
+# Arquivos de dados reais (a base fica fora do repositório)
+carga/entrada/
+*.xlsx
+*.xls
+*.csv
+!supabase/seed/*.csv
+
+# Sistema
+.DS_Store
+Thumbs.db

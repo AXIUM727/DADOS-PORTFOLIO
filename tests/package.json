@@ -1,0 +1,11 @@
+{
+  "name": "dados-portfolio-testes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node testar_banco.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1"
+  }
+}
