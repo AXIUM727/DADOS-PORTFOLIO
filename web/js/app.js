@@ -20,14 +20,14 @@ function telaEntrada({ mensagem = '', erro = false, email = '' } = {}) {
         <p class="entrada__texto">O que existe, onde existe e o que vai ser lançado: portfólio de cursos e calendário de GTM num só lugar.</p>
         <form class="entrada__form" id="form-entrada" novalidate>
           <label class="rotulo" for="email">E-mail corporativo</label>
-          <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required value="${R.esc(email)}" placeholder="nome@empresa.com.br">
+          <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required value="${R.esc(email || (local ? 'pessoa.portfolio@exemplo.com.br' : ''))}" placeholder="nome@empresa.com.br">
           <button class="botao" type="submit">Enviar link de acesso</button>
         </form>
         <div class="entrada__aviso" id="aviso-entrada" role="status" aria-live="polite">${mensagem ? (erro ? R.avisoErro(mensagem) : `<div class="aviso"><p>${mensagem}</p></div>`) : ''}</div>
       </main>
       <div class="entrada__rodape">
         <span class="rotulo">Entrada sem senha: você recebe um link por e-mail.</span>
-        ${local ? '<span class="rotulo">Ambiente local · o link aparece no terminal do servidor</span>' : ''}
+        ${local ? '<span class="rotulo">Ambiente local · dados fictícios · teste com pessoa.portfolio@exemplo.com.br</span>' : ''}
       </div>
     </div>`;
 
@@ -47,6 +47,15 @@ function telaEntrada({ mensagem = '', erro = false, email = '' } = {}) {
     botao.textContent = 'Enviando…';
     try {
       await D.enviarLinkMagico(valor);
+      if (local) {
+        // Servidor local: não há e-mail; abre o link de acesso direto.
+        const r = await fetch('/__dev/ultimo-link');
+        const { link } = await r.json();
+        if (link) {
+          location.href = link;
+          return;
+        }
+      }
       aviso.innerHTML = `<div class="aviso"><p class="aviso__titulo">Link enviado para ${R.esc(valor)}.</p>
         <p>Abra o e-mail <strong>neste mesmo navegador</strong> e clique no link. Ele vale por uma hora.</p></div>`;
       botao.textContent = 'Reenviar link';
