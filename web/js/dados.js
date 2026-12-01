@@ -9,8 +9,25 @@ const cache = new Map(); // chave "rpc|params" -> { quando, promessa }
 
 let sb = null;
 
+// Modo demonstração: banco no navegador (js/demo.js), carregado só quando
+// AMBIENTE = 'demo'. O import dinâmico mantém o PGlite fora do site normal.
+export const DEMO = CONFIG.AMBIENTE === 'demo';
+let moduloDemo = null;
+const demo = async () => (moduloDemo ??= await import('./demo.js'));
+export async function prepararDemo(aoProgresso) {
+  const m = await demo();
+  await m.iniciar(aoProgresso);
+}
+
 export function configurado() {
-  return Boolean(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);
+  return DEMO || Boolean(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);
+}
+
+// Chamada de RPC no Supabase ou no banco da demonstração; mesma resposta { data, error }.
+async function chamarRpc(nome, p, faixa) {
+  if (DEMO) return (await demo()).rpc(nome, p, faixa);
+  const consulta = cliente().rpc(nome, p);
+  return faixa ? consulta.range(faixa.de, faixa.ate) : consulta;
 }
 
 export function cliente() {
@@ -59,6 +76,7 @@ function traduzir(error) {
 
 // ─── Sessão e autorização ──────────────────────────────────────────────
 export async function sessaoAtual() {
+  if (DEMO) return { user: { email: (await demo()).EMAIL_DEMO } };
   const { data, error } = await cliente().auth.getSession();
   if (error) throw traduzir(error);
   return data.session;
@@ -84,15 +102,18 @@ export async function enviarLinkMagico(email) {
 
 export async function sair() {
   cache.clear();
+  if (DEMO) return;
   await cliente().auth.signOut();
 }
 
 export function aoMudarSessao(callback) {
+  if (DEMO) return null;
   return cliente().auth.onAuthStateChange((evento, sessao) => callback(evento, sessao));
 }
 
 // A política RLS só devolve a linha da própria pessoa, e só se ela estiver ativa.
 export async function estaAutorizado() {
+  if (DEMO) return true;
   const { data, error } = await cliente().from('usuario_autorizado').select('email').limit(1);
   if (error) throw traduzir(error);
   return data.length > 0;
@@ -118,7 +139,7 @@ export async function rpc(nome, params = {}, { semCache = false } = {}) {
   const emCache = cache.get(chave);
   if (!semCache && emCache && agora - emCache.quando < CACHE_TTL_MS) return emCache.promessa;
 
-  const promessa = cliente().rpc(nome, p).then(({ data, error }) => {
+  const promessa = chamarRpc(nome, p).then(({ data, error }) => {
     if (error) throw traduzir(error);
     return data;
   });
@@ -133,7 +154,7 @@ export async function rpcPaginado(nome, params = {}, { aoProgresso = () => {}, t
   const p = normalizar(params);
   const linhas = [];
   for (let de = 0; de < maximo; de += tamanho) {
-    const { data, error } = await cliente().rpc(nome, p).range(de, de + tamanho - 1);
+    const { data, error } = await chamarRpc(nome, p, { de, ate: de + tamanho - 1 });
     if (error) throw traduzir(error);
     linhas.push(...data);
     aoProgresso(linhas.length);

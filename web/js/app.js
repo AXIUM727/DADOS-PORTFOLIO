@@ -96,10 +96,20 @@ function telaSemAcesso(email) {
       </main>
       <div class="entrada__rodape"><span class="rotulo">Portfólio · Consulta</span></div>
     </div>`;
-  document.getElementById('sair').addEventListener('click', async () => {
+  document.getElementById('sair')?.addEventListener('click', async () => {
     await D.sair();
     telaEntrada();
   });
+}
+
+function telaCarregando(texto) {
+  app.innerHTML = `
+    <div class="carregando-tela" role="status" aria-live="polite">
+      <div class="carregando-tela__marca">Portfólio <span>· Consulta</span></div>
+      <div class="carregando-tela__barra"><span></span></div>
+      <p id="carregando-msg">${R.esc(texto)}</p>
+      <p class="rotulo">Demonstração com dados fictícios</p>
+    </div>`;
 }
 
 function telaMensagem(tituloTela, erro) {
@@ -125,7 +135,7 @@ function montarCasca(email) {
           <span class="rotulo" id="base-atualizada"></span>
           <span class="rotulo topo__email" title="${R.esc(email)}">${R.esc(email)}</span>
           ${botaoTema()}
-          <button type="button" class="link-acao" id="sair">Sair</button>
+          ${D.DEMO ? '<span class="selo-demo">Demonstração</span>' : '<button type="button" class="link-acao" id="sair">Sair</button>'}
         </div>
       </div>
       <nav class="abas" aria-label="Páginas do módulo" id="abas"></nav>
@@ -134,6 +144,7 @@ function montarCasca(email) {
       <div class="filtros__linha" id="filtros-linha"></div>
     </section>
     <div class="faixa" id="faixa" aria-hidden="true" hidden></div>
+    ${D.DEMO ? '<p class="aviso-demo"><b>Demonstração</b> · dados fictícios gerados para teste, rodando no seu navegador. Nada aqui é dado real.</p>' : ''}
     <main id="conteudo" tabindex="-1"></main>`;
 
   window.addEventListener('resize', () => {
@@ -141,7 +152,7 @@ function montarCasca(email) {
     posicionarIndicador('abas', false);
   });
 
-  document.getElementById('sair').addEventListener('click', async () => {
+  document.getElementById('sair')?.addEventListener('click', async () => {
     await D.sair();
     location.hash = '';
     telaEntrada({ mensagem: 'Você saiu.' });
@@ -236,6 +247,18 @@ async function iniciar() {
       detalhe: 'Preencha web/js/config.js com a URL do projeto e a chave anon do Supabase.',
     });
     return;
+  }
+  if (D.DEMO) {
+    // banco da demonstração sobe no navegador (alguns segundos na 1ª vez)
+    telaCarregando('Abrindo a demonstração…');
+    try {
+      await D.prepararDemo((msg) => { const el = document.getElementById('carregando-msg'); if (el) el.textContent = msg; });
+    } catch (e) {
+      telaMensagem('Não foi possível<br><em>abrir a demonstração<span class="ponto">.</span></em>', {
+        titulo: 'O banco da demonstração não carregou.', detalhe: e.message,
+      });
+      return;
+    }
   }
   let sessao;
   try {

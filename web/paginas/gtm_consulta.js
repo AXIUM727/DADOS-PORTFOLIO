@@ -102,18 +102,18 @@ export default {
       mesAnterior = l.mes_previsto;
       const sub = Boolean(l.id_pai);
       return `${mes}<tr class="${sub ? 'linha-sub' : ''}">
-        <td class="mono">${sub ? '<span class="seta-sub" aria-hidden="true">↳</span>' : ''}${R.esc(l.id_portflow)}${sub ? `<span class="visualmente-oculto">, sub-ID de ${R.esc(l.id_pai)}</span>` : ''}</td>
-        <td><span class="celula-curso">${R.esc(R.titulo(l.curso))}</span>
+        <td class="mono" data-rotulo="ID PortFlow">${sub ? '<span class="seta-sub" aria-hidden="true">↳</span>' : ''}${R.esc(l.id_portflow)}${sub ? `<span class="visualmente-oculto">, sub-ID de ${R.esc(l.id_pai)}</span>` : ''}</td>
+        <td data-rotulo="Curso"><span class="celula-curso">${R.esc(R.titulo(l.curso))}</span>
             <span class="celula-meta">${R.esc(R.titulo(l.marca))} · ${R.esc(R.titulo(l.forma_entrega))} · ${l.tipo_demanda === 'CURSO NOVO NA MARCA' ? 'curso novo na marca' : 'nova forma de entrega'}</span></td>
-        <td class="num">${R.esc(R.dia(l.data_prevista_subida))}</td>
-        <td>${R.status(l.status)}</td>
-        <td>${R.trilha(l.etapas)}</td>
-        <td class="celula-meta">${R.esc(R.titulo(l.grau))}<br>${R.esc(R.titulo(l.area))}</td>
+        <td class="num" data-rotulo="Subida prevista">${R.esc(R.dia(l.data_prevista_subida))}</td>
+        <td data-rotulo="Status">${R.status(l.status)}</td>
+        <td data-rotulo="Etapas">${R.trilha(l.etapas)}</td>
+        <td class="celula-meta" data-rotulo="Grau · área">${R.esc(R.titulo(l.grau))}<br>${R.esc(R.titulo(l.area))}</td>
       </tr>`;
     }).join('');
     R.preencher('g-tabela', `
       <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Solicitações">
-        <table class="tabela-gtm">
+        <table class="tabela-gtm empilhavel">
           <thead><tr>
             <th scope="col">ID PortFlow</th><th scope="col">Curso</th><th scope="col" class="num">Subida prevista</th>
             <th scope="col">Status</th><th scope="col">Etapas</th><th scope="col">Grau · área</th>

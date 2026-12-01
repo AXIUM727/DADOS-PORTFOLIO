@@ -29,3 +29,10 @@ Thumbs.db
 
 # Screenshots dos testes de navegador
 tests/screenshots/
+
+# Build da demonstração (gerado por deploy/construir.mjs)
+deploy/dist/
+deploy/saida/
+deploy/.gerado/
+deploy/.vercel/
+.vercel/

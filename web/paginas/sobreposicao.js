@@ -50,8 +50,8 @@ export default {
       porPagina: 15,
       vazio: 'Nenhum curso aparece em mais de uma marca no recorte.',
       colunas: [
-        { rotulo: 'Código', chave: 'cod', tipo: 'mono' },
         { rotulo: 'Curso', classe: 'forte', html: (l) => R.esc(R.titulo(l.curso)) },
+        { rotulo: 'Código', chave: 'cod', tipo: 'mono' },
         { rotulo: 'Marcas', html: (l) => R.etiquetas(l.marcas) },
       ],
     });

@@ -77,6 +77,7 @@ export default {
     R.contagem('cp-cursos', `${R.num(cs.lista.length)} cursos${colunasSel.length < cs.total_unidades ? ` · mostrando ${colunasSel.length} unidades` : ''}`);
     R.tabela('cp-cursos', {
       legenda: 'Presença de cada curso nas unidades comparadas',
+      empilhar: false,
       linhas: cs.lista,
       porPagina: 30,
       colunas: [

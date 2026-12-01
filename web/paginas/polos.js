@@ -189,8 +189,8 @@ export default {
       linhas: polos,
       porPagina: 20,
       colunas: [
-        { rotulo: 'Código', chave: 'cod_polo', tipo: 'mono' },
         { rotulo: 'Polo', classe: 'forte', html: (l) => R.esc(R.titulo(l.polo)) },
+        { rotulo: 'Código', chave: 'cod_polo', tipo: 'mono' },
         { rotulo: 'Marca', html: (l) => R.esc(R.titulo(l.marca)) },
         { rotulo: 'Tipologia', html: (l) => R.etiquetas([l.tipologia]) },
         { rotulo: 'Operação', html: (l) => R.etiquetas([l.tipo_operacao]) },

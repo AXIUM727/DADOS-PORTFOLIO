@@ -1,0 +1,12 @@
+{
+  "name": "dados-portfolio-deploy",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node construir.mjs",
+    "servir": "npx --yes serve dist -l 5174"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

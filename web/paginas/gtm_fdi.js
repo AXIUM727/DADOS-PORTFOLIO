@@ -91,6 +91,7 @@ export default {
     R.contagem('f-matriz', `${R.num(total)} ofertas`);
     R.tabela('f-matriz', {
       legenda: 'Formas de ingresso por curso',
+      empilhar: false,
       linhas: d.cursos,
       porPagina: 30,
       vazio: 'Nenhum curso ativo neste recorte.',

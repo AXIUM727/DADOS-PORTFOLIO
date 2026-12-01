@@ -78,3 +78,20 @@ npm test          # DEBUG=1 npm test mostra os erros das RPCs
 Roda tudo num Postgres em memória (PGlite): migrations, seed, RLS (anon, autorizado, inativo,
 intruso, tentativa de escrita) e cada RPC, incluindo a checagem
 `ativos(m) − ativos(m−1) = entradas(m) − saídas(m)`.
+
+## Demonstração (sem Supabase)
+
+Modo `demo`: o banco (migrations + seed fictício) roda dentro do navegador com PGlite.
+Todas as páginas, filtros e exportações funcionam; nada é dado real.
+
+```
+cd deploy
+npm install
+npm run build      # gera deploy/dist (site) e deploy/saida/portfolio-consulta.html (arquivo único)
+npm run servir     # testa o site em http://localhost:5174
+npx vercel deploy dist --prod   # publica (login uma vez: npx vercel login)
+```
+
+- `deploy/dist`: site estático; o banco vai pronto em `demo/banco.tar.gz`.
+- `portfolio-consulta.html`: um arquivo só (~33 MB) com tudo embutido; abre com dois cliques, sem internet.
+- Quando o Supabase estiver ligado, o site normal (`web/` com `config.js` preenchido) substitui a demonstração.

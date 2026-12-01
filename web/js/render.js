@@ -270,10 +270,11 @@ export function revelar(raiz) {
 const tabelas = new Map(); // id -> { colunas, linhas, porPagina, pagina, vazio }
 
 /** colunas: [{ chave, rotulo, tipo: 'num'|'pct'|'mono'|'texto', html: (linha) => string, classe }] */
-export function tabela(id, { colunas, linhas, porPagina = 50, vazio = 'Nenhum resultado para os filtros escolhidos.', legenda = '' }) {
+// empilhar: no celular cada linha vira um cartão "rótulo: valor" (false nas matrizes)
+export function tabela(id, { colunas, linhas, porPagina = 50, vazio = 'Nenhum resultado para os filtros escolhidos.', legenda = '', empilhar = true }) {
   const anterior = tabelas.get(id);
   const mesmaQtd = anterior && anterior.linhas.length === linhas.length;
-  tabelas.set(id, { colunas, linhas, porPagina, pagina: mesmaQtd ? anterior.pagina : 1, vazio, legenda });
+  tabelas.set(id, { colunas, linhas, porPagina, pagina: mesmaQtd ? anterior.pagina : 1, vazio, legenda, empilhar });
   desenharTabela(id);
 }
 
@@ -299,7 +300,7 @@ function desenharTabela(id) {
       : c.tipo === 'num' ? num(linha[c.chave])
       : c.tipo === 'pct' ? pct(linha[c.chave])
       : esc(linha[c.chave]);
-    return `<td${classes ? ` class="${classes}"` : ''}>${conteudo}</td>`;
+    return `<td${classes ? ` class="${classes}"` : ''} data-rotulo="${esc(c.rotulo)}">${conteudo}</td>`;
   }).join('')}</tr>`).join('');
 
   const rodape = paginas > 1 ? `
@@ -314,7 +315,7 @@ function desenharTabela(id) {
 
   el.innerHTML = `
     <div class="tabela-rolagem" tabindex="0" role="region" aria-label="${esc(t.legenda || 'Tabela')}">
-      <table>${t.legenda ? `<caption class="visualmente-oculto">${esc(t.legenda)}</caption>` : ''}
+      <table${t.empilhar ? ' class="empilhavel"' : ''}>${t.legenda ? `<caption class="visualmente-oculto">${esc(t.legenda)}</caption>` : ''}
         <thead><tr>${cabeca}</tr></thead>
         <tbody>${corpo}</tbody>
       </table>

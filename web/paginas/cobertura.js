@@ -109,8 +109,8 @@ export default {
       porPagina: 30,
       vazio: u ? 'Esta unidade oferece todos os cursos da marca no recorte.' : 'Escolha uma unidade na tabela acima.',
       colunas: [
-        { rotulo: 'Código', chave: 'cod', tipo: 'mono' },
         { rotulo: 'Curso', classe: 'forte', html: (l) => R.esc(R.titulo(l.curso)) },
+        { rotulo: 'Código', chave: 'cod', tipo: 'mono' },
       ],
     });
 
@@ -126,6 +126,7 @@ export default {
     const linhasM = d.cursos.map((c) => ({ cod: c.cod, curso: c.curso }));
     R.tabela('cb-matriz', {
       legenda: 'SKUs por curso e unidade',
+      empilhar: false,
       linhas: linhasM,
       porPagina: 40,
       colunas: [
@@ -152,6 +153,7 @@ export default {
     const formas = FORMAS.filter((f) => d.matriz_curso_forma.some((x) => x[1] === f));
     R.tabela('cb-formas', {
       legenda: 'Unidades por curso e forma de entrega',
+      empilhar: false,
       linhas: linhasM,
       porPagina: 25,
       colunas: [
@@ -212,6 +214,7 @@ export default {
     const maxC = Math.max(1, ...d.calor_regiao_area.map((x) => x[2]));
     R.tabela('cb-calor', {
       legenda: 'SKUs por área do conhecimento e região',
+      empilhar: false,
       linhas: areas.map((a) => ({ area: a })),
       porPagina: 20,
       colunas: [
