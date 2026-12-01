@@ -60,9 +60,9 @@ O `.gitignore` cobre `.env`, `.env.*` (exceto `.env.example`), `.vercel/` e as s
 
 > Lição registrada: `vercel link` cria um `.env.local` dentro da pasta vinculada. Na publicação da demo ele **não** foi servido (conferido: 404), e foi apagado em seguida. Ao vincular de novo, confira e apague.
 
-## Repositório público
+## Repositório
 
-O repositório `AXIUM727/DADOS-PORTFOLIO` está **público**. Ele não contém segredos nem dados reais (o seed é fictício), mas contém o brief e a estrutura interna. Avalie torná-lo privado antes de incluir qualquer informação sensível.
+O repositório `AXIUM727/DADOS-PORTFOLIO` é **privado** (desde 30/11/2026). Mesmo assim, não versione segredos nem dados reais: o seed é fictício e a base real fica fora do git.
 
 ## Checklist antes de publicar
 

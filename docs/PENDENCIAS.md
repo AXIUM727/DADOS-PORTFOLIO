@@ -33,8 +33,7 @@ Os nomes abaixo foram inventados para o seed e aparecem nas telas da demonstraç
 | Pendência | Situação em 30/11/2026 |
 |---|---|
 | Projeto Supabase | não criado/conectado; o site roda em modo demonstração |
-| Push para o GitHub `AXIUM727/DADOS-PORTFOLIO` | a conta `Josejunior-unv` só tem leitura (erro 403); precisa ser adicionada como colaboradora, ou o push feito pela conta AXIUM727 |
-| Repositório público | o repositório está público; decidir se deve ser privado |
+| Repositório no GitHub | resolvido: `AXIUM727/DADOS-PORTFOLIO`, **privado**, enviado pela conta AXIUM727 |
 | Auditoria de segurança | a fazer antes de publicar com dados reais |
 
 ## Definições de indicadores a confirmar com o time
