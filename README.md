@@ -77,6 +77,7 @@ python tests/verificar_site.py   # com o servidor rodando: todas as páginas em 
 | [PENDENCIAS.md](docs/PENDENCIAS.md) | Portfólio | o que ainda precisa ser decidido e onde muda no código |
 | [BRIEF.md](docs/BRIEF.md) | todos | especificação original do projeto |
 | [CLAUDE.md](CLAUDE.md) | assistentes de IA | resumo das regras para quem edita o código com IA |
+| [CONTEXTO.md](CONTEXTO.md) | quem retoma o projeto | histórico, onde está cada coisa, contas, como retomar e o que falta |
 
 ## Estrutura do repositório
 

@@ -36,3 +36,6 @@ deploy/saida/
 deploy/.gerado/
 deploy/.vercel/
 .vercel/
+
+# Cópia do HTML da demonstração guardada junto do projeto (gerada por deploy/)
+demonstracao/
