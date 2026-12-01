@@ -1036,3 +1036,179 @@ body, .topo, .filtros, .bloco, .kpi, .radar__mes, .faixa { transition: backgroun
   .dialogo__rodape .botao { flex: 1; }
   .grafico--tela { height: 55dvh; }
 }
+/* ═══════════════════════════════════════════════════════════════════════
+   GTM
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* etiqueta de status com ponto colorido */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .2rem .6rem .2rem .5rem;
+  border-radius: 999px;
+  border: 1px solid var(--cinza-3);
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+  color: var(--cinza-5);
+}
+.status i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.status--publicada { background: var(--destaque); border-color: var(--destaque); color: #fff; }
+.status--implantacao { border-color: var(--destaque); color: var(--destaque); background: var(--destaque-suave); }
+.status--implantacao i { animation: pulsa 1.6s ease-in-out infinite; }
+.status--aprovada { border-color: var(--cinza-5); color: var(--tinta); }
+.status--analise { color: var(--cinza-5); }
+.status--cancelada { color: var(--cinza-4); text-decoration: line-through; border-style: dashed; }
+.etiqueta--azul { border-color: var(--destaque); color: var(--destaque); }
+
+/* trilha Portfólio → Sites → Mídia */
+.trilha { display: flex; align-items: center; list-style: none; margin: 0; padding: 0; gap: 0; }
+.trilha__passo { display: flex; flex-direction: column; align-items: center; gap: .3rem; min-width: 4.2rem; position: relative; }
+.trilha__passo + .trilha__passo::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: calc(50% + 8px);
+  width: calc(100% - 16px);
+  height: 2px;
+  background: var(--cinza-3);
+}
+.trilha__passo--feito + .trilha__passo::before, .trilha__passo--feito + .trilha__passo--feito::before { background: var(--destaque); }
+.trilha__ponto { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--cinza-3); background: var(--superficie); position: relative; z-index: 1; }
+.trilha__passo--feito .trilha__ponto { background: var(--destaque); border-color: var(--destaque); }
+.trilha__passo--atual .trilha__ponto { border-color: var(--destaque); box-shadow: 0 0 0 4px var(--destaque-suave); animation: anel 1.8s ease-in-out infinite; }
+.trilha__passo--cancelado .trilha__ponto { border-color: var(--cinza-4); border-style: dashed; }
+@keyframes anel { 50% { box-shadow: 0 0 0 7px rgba(var(--destaque-rgb), .05); } }
+.trilha__nome { font-size: 11px; color: var(--cinza-5); white-space: nowrap; }
+.trilha__passo--feito .trilha__nome, .trilha__passo--atual .trilha__nome { color: var(--tinta); font-weight: 700; }
+
+/* funil de etapas */
+.funil { list-style: none; margin: 0; padding: 0; display: grid; gap: .85rem; }
+.funil__etapa { display: grid; grid-template-columns: 8.5rem 1fr 3rem; align-items: center; gap: 1rem; }
+.funil__nome { display: inline-flex; align-items: center; gap: .55rem; font-weight: 750; }
+.funil__nome b {
+  display: inline-grid; place-items: center;
+  width: 1.5rem; height: 1.5rem; border-radius: 50%;
+  border: 1px solid var(--cinza-3); font-size: .72rem; color: var(--cinza-5);
+}
+.funil__barra { position: relative; height: 26px; background: var(--cinza-1); border-radius: 8px; overflow: hidden; }
+.funil__barra .barra__valor { background: var(--grafico-principal); border-radius: 8px; }
+.funil__barra .barra__valor.cheia { background: var(--destaque); }
+.funil__n { font-size: 1.35rem; font-weight: 300; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* busca compacta dentro de cartão */
+.busca--compacta { position: relative; margin: 0 0 1rem; max-width: 34rem; align-items: center; }
+.busca--compacta svg { position: absolute; left: .85rem; width: 16px; height: 16px; fill: none; stroke: var(--cinza-5); stroke-width: 1.7; stroke-linecap: round; pointer-events: none; }
+.busca--compacta input {
+  font-size: 15px;
+  font-weight: 500;
+  padding: .7rem .9rem .7rem 2.4rem;
+  border: 1px solid var(--cinza-3);
+  border-radius: 12px;
+  background: var(--papel);
+}
+.busca--compacta input:focus-visible { outline: 2px solid var(--destaque); outline-offset: 1px; border-color: var(--destaque); }
+
+/* tabela de solicitações */
+.tabela-gtm td { vertical-align: middle; padding-top: .7rem; padding-bottom: .7rem; }
+.tabela-gtm .linha-grupo th {
+  padding: 1.1rem 0 .45rem;
+  font-family: var(--fonte);
+  font-size: 13px;
+  font-weight: 850;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--destaque);
+  border-bottom: 1px solid var(--cinza-2);
+}
+.tabela-gtm .linha-grupo { animation: none; }
+.linha-sub td { background: transparent; }
+.linha-sub td:first-child { padding-left: 1rem; }
+.seta-sub { color: var(--destaque); margin-right: .35rem; }
+.celula-curso { display: block; font-weight: 750; }
+.celula-meta { display: block; font-size: 12.5px; color: var(--cinza-5); margin-top: .1rem; }
+td.celula-meta { display: table-cell; }
+
+/* próximos marcos (calendário) */
+.proximos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1.1rem; }
+.marco {
+  background: var(--superficie);
+  border: 1px solid var(--cinza-2);
+  border-radius: 16px;
+  padding: 1.1rem 1.25rem 1.2rem;
+  position: relative;
+  overflow: hidden;
+}
+.marco--proximo { border-color: var(--destaque); background: linear-gradient(160deg, var(--destaque-suave), transparent 70%), var(--superficie); }
+.marco__data { font-size: 1.9rem; font-weight: 300; letter-spacing: -.02em; margin: .45rem 0 .1rem; }
+.marco__quando { font-weight: 850; color: var(--destaque); }
+.marco__quem { font-size: 13px; color: var(--cinza-5); margin-top: .5rem; }
+
+/* linha do tempo do ciclo */
+.linha-tempo { --nome: 11rem; }
+.linha-tempo__meses { position: relative; height: 1.4rem; margin-left: var(--nome); border-bottom: 1px solid var(--cinza-2); }
+.linha-tempo__meses span { position: absolute; top: 0; font-size: 11px; color: var(--cinza-5); padding-left: .35rem; border-left: 1px solid var(--cinza-2); height: 100%; text-transform: capitalize; }
+.linha-tempo__area { position: relative; }
+.linha-tempo__sobre { position: absolute; top: 0; bottom: 0; left: var(--nome); right: 0; pointer-events: none; }
+.linha-tempo__lista { list-style: none; margin: 0; padding: .4rem 0; }
+.linha-tempo__area:has(.linha-tempo__hoje) { margin-bottom: 1.5rem; }
+.linha-tempo__linha { display: grid; grid-template-columns: var(--nome) 1fr; align-items: center; min-height: 2.35rem; }
+.linha-tempo__linha:hover { background: var(--cinza-1); border-radius: 8px; }
+.linha-tempo__nome { font-weight: 750; font-size: 14px; padding-right: 1rem; }
+.linha-tempo__nome small { display: block; font-weight: 500; color: var(--cinza-5); font-size: 12px; }
+.linha-tempo__trilho { position: relative; height: 22px; }
+.linha-tempo__barra {
+  position: absolute; top: 4px; height: 14px; width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(var(--destaque-rgb), .35), var(--destaque));
+  transition: width 1.1s var(--curva);
+}
+.linha-tempo__marco { position: absolute; top: 50%; transform: translate(-50%, -50%); z-index: 2; }
+.linha-tempo__marco--virada { width: 12px; height: 12px; background: var(--tinta); transform: translate(-50%, -50%) rotate(45deg); border: 2px solid var(--superficie); }
+.linha-tempo__marco--aulas { width: 13px; height: 13px; border-radius: 50%; background: var(--superficie); border: 3px solid var(--tinta); }
+.linha-tempo__hoje {
+  position: absolute; top: 0; bottom: 0; width: 2px; z-index: 3;
+  background: var(--destaque);
+  box-shadow: 0 0 10px rgba(var(--destaque-rgb), .8);
+}
+.linha-tempo__hoje span {
+  position: absolute; bottom: -1.35rem; left: 50%; transform: translateX(-50%);
+  font-size: 10px; font-weight: 850; letter-spacing: .08em; text-transform: uppercase;
+  color: #fff; background: var(--destaque); padding: .05rem .4rem; border-radius: 999px;
+}
+.ciclo__tabela { margin-top: 1rem; border-top: 1px solid var(--cinza-2); padding-top: .75rem; }
+.ciclo__tabela summary { cursor: pointer; font-size: 13px; font-weight: 750; color: var(--cinza-5); }
+.ciclo__tabela summary:hover { color: var(--tinta); }
+.ciclo__tabela[open] summary { margin-bottom: .75rem; }
+
+/* FDI: matriz de pontos */
+.matriz-pontos thead th:nth-child(n+4):not(:last-child) { text-align: center; }
+.matriz-pontos td.centro { text-align: center; }
+.ponto-fdi { display: inline-block; width: 13px; height: 13px; border-radius: 50%; vertical-align: middle; }
+.ponto-fdi--sim { background: var(--destaque); box-shadow: 0 0 0 3px var(--destaque-suave); }
+.ponto-fdi--nao { border: 1.5px solid var(--cinza-3); }
+.legenda-pontos { display: flex; align-items: center; gap: .5rem; font-size: 12.5px; color: var(--cinza-5); margin: -.25rem 0 .75rem; }
+.legenda-pontos .ponto-fdi--nao { margin-left: 1rem; }
+
+/* Radar: mês atual em destaque, passado discreto, borda por tipo */
+.radar__mes--atual { border-color: var(--destaque); box-shadow: 0 0 0 1px var(--destaque), 0 18px 40px -20px rgba(var(--destaque-rgb), .55); }
+.radar__mes--passado { opacity: .72; }
+.radar__mes--passado:hover { opacity: 1; }
+.radar__cabeca { flex-wrap: wrap; gap: .35rem .75rem; align-items: center; }
+.radar__total { font-size: 12px; color: var(--cinza-5); display: inline-flex; align-items: center; gap: .45rem; }
+.radar__total b { font-size: 1.05rem; color: var(--tinta); }
+.radar__agora { background: var(--destaque); color: #fff; font-weight: 850; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; padding: .1rem .45rem; border-radius: 999px; }
+.radar__item { padding: .7rem 0 .7rem .8rem; border-top: 1px solid var(--cinza-2); border-left: 3px solid var(--cinza-3); margin-left: -.1rem; }
+.radar__item--novo { border-left-color: var(--destaque); }
+.radar__item--sub { margin-left: .9rem; }
+.radar__rodape { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; margin-top: .45rem; }
+.radar__rodape .mono { font-size: 12px; color: var(--cinza-5); }
+.radar__rodape .etiqueta { margin: 0; }
+
+@media (max-width: 760px) {
+  .funil__etapa { grid-template-columns: 6.5rem 1fr 2.4rem; gap: .6rem; }
+  .linha-tempo { --nome: 6.5rem; }
+  .linha-tempo__nome { font-size: 12.5px; padding-right: .5rem; }
+  .trilha__passo { min-width: 3.4rem; }
+}

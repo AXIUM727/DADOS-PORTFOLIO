@@ -2,6 +2,7 @@ import { rpc } from '../js/dados.js';
 import * as R from '../js/render.js';
 
 const POR_PAGINA = 50;
+const ETAPAS_FUNIL = [['PORTFÓLIO', 'Portfólio'], ['SITES', 'Sites'], ['MÍDIA', 'Mídia'], ['CONCLUÍDA', 'Concluída']];
 
 export default {
   id: 'consulta-gtm',
@@ -12,11 +13,26 @@ export default {
 
   montar(estado) {
     return `
-      <form class="busca" role="search" id="g-form">
-        <label for="g-texto" class="visualmente-oculto">Procurar por curso ou ID do PortFlow</label>
-        <input id="g-texto" type="search" autocomplete="off" placeholder="Curso ou ID do PortFlow…" value="${R.esc(estado.extras.q)}">
-      </form>
-      <div class="grade">${R.bloco({ id: 'g-tabela', titulo: 'Solicitações', largura: 'inteiro' })}</div>`;
+      <div id="g-kpis">${R.kpisCarregando(4)}</div>
+      <div class="grade">
+        ${R.secao('Onde estão as solicitações')}
+        ${R.bloco({ id: 'g-funil', titulo: 'Etapa atual', largura: 'dois-tercos',
+          nota: 'Quantas solicitações (não canceladas) estão em cada etapa do caminho Portfólio → Sites → Mídia.' })}
+        ${R.bloco({ id: 'g-status-g', titulo: 'Por status', largura: 'terco', conteudo: R.areaGrafico('g-g-status', 'baixo') })}
+        ${R.secao('Solicitações')}
+        <section class="bloco bloco--inteiro" aria-labelledby="g-tabela-titulo">
+          <div class="bloco__cabeca">
+            <h3 class="bloco__titulo" id="g-tabela-titulo">Lista completa</h3>
+            <span class="bloco__lado"><span class="rotulo" data-contagem="g-tabela"></span></span>
+          </div>
+          <form class="busca busca--compacta" role="search" id="g-form">
+            <label for="g-texto" class="visualmente-oculto">Procurar por curso ou ID do PortFlow</label>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg>
+            <input id="g-texto" type="search" autocomplete="off" placeholder="Procurar curso ou ID do PortFlow (ex.: PF-001238)" value="${R.esc(estado.extras.q)}">
+          </form>
+          <div id="g-tabela"></div>
+        </section>
+      </div>`;
   },
 
   carregar(params, estado) {
@@ -41,6 +57,37 @@ export default {
       });
     }
 
+    const r = d.resumo;
+    const st = r.por_status || {};
+    const andamento = (st['EM ANÁLISE'] || 0) + (st.APROVADA || 0) + (st['EM IMPLANTAÇÃO'] || 0);
+    R.preencher('g-kpis', R.kpis([
+      { rotulo: 'Solicitações', valor: d.total, nota: `${R.num(r.ids_principais)} IDs principais` },
+      { rotulo: 'Em andamento', valor: andamento, nota: 'em análise, aprovadas ou em implantação' },
+      { rotulo: 'Publicadas', valor: st.PUBLICADA || 0, nota: d.total ? `${R.pct((st.PUBLICADA || 0) / d.total)} do total` : '' },
+      { rotulo: 'Cursos', valor: r.cursos, nota: st.CANCELADA ? `${R.num(st.CANCELADA)} canceladas` : 'nenhuma cancelada' },
+    ]));
+
+    // Funil por etapa: barras horizontais desenhadas em HTML
+    const etapa = r.por_etapa || {};
+    const maxEtapa = Math.max(1, ...ETAPAS_FUNIL.map(([k]) => etapa[k] || 0));
+    R.preencher('g-funil', `<ol class="funil">${ETAPAS_FUNIL.map(([k, nome], i) => `
+      <li class="funil__etapa">
+        <span class="funil__nome"><b>${i + 1}</b>${nome}</span>
+        <span class="funil__barra"><span class="barra__valor${k === 'CONCLUÍDA' ? ' cheia' : ''}" data-largura="${((etapa[k] || 0) / maxEtapa * 100).toFixed(1)}"></span></span>
+        <span class="funil__n">${R.num(etapa[k] || 0)}</span>
+      </li>`).join('')}</ol>`);
+
+    const ordem = R.ORDEM_STATUS.filter((s) => st[s]);
+    const coresStatus = { 'EM ANÁLISE': R.CORES.cinzaClaro, APROVADA: R.CORES.cinza, 'EM IMPLANTAÇÃO': R.CORES.azulClaro, PUBLICADA: R.CORES.destaque, CANCELADA: R.CORES.azulEscuro };
+    R.grafico('g-g-status', {
+      tipo: 'doughnut',
+      rotulos: ordem.map(R.titulo),
+      series: [{ rotulo: 'Solicitações', dados: ordem.map((s) => st[s]), cor: ordem.map((s) => coresStatus[s]) }],
+      opcoes: { cutout: '66%', plugins: { legend: { display: true, position: 'right' } } },
+      descricao: ordem.map((s) => `${R.titulo(s)}: ${st[s]}`).join('; '),
+    });
+
+    // Tabela: ID principal seguido dos sub-IDs, status em etiqueta e trilha de etapas
     const paginas = Math.max(1, Math.ceil(d.total / POR_PAGINA));
     const pag = Math.floor(d.offset / POR_PAGINA) + 1;
     R.contagem('g-tabela', `${R.num(d.total)} solicitações`);
@@ -48,24 +95,28 @@ export default {
       R.preencher('g-tabela', R.vazio('Nenhuma solicitação encontrada.', ' Confira os filtros e o texto procurado.'));
       return;
     }
-    const linhas = d.linhas.map((l) => `<tr>
-      <td class="mono">${R.esc(l.id_portflow)}${l.id_pai ? `<br><span class="rotulo">sub de ${R.esc(l.id_pai)}</span>` : ''}</td>
-      <td class="forte">${R.esc(R.titulo(l.curso))}<br><span class="rotulo">${R.esc(R.titulo(l.grau))} · ${R.esc(R.titulo(l.area))}</span></td>
-      <td>${R.esc(R.titulo(l.marca))}</td>
-      <td>${R.etiquetas([l.forma_entrega])}</td>
-      <td>${l.tipo_demanda === 'CURSO NOVO NA MARCA' ? 'Curso novo na marca' : 'Inclusão de forma de entrega'}</td>
-      <td class="num">${R.esc(R.mesCurto(l.mes_previsto))}</td>
-      <td class="num">${R.esc(R.dia(l.data_prevista_subida))}</td>
-      <td>${R.etiquetas([l.status], l.status === 'CANCELADA' ? 'etiqueta--destaque' : l.status === 'PUBLICADA' ? 'etiqueta--cheia' : '')}</td>
-      <td>${l.etapas.map((e) => `<span class="etiqueta${e.status === 'CONCLUÍDA' ? ' etiqueta--cheia' : e.status === 'CANCELADA' ? ' etiqueta--destaque' : ''}" title="${R.esc(R.titulo(e.status))}">${R.esc(R.titulo(e.etapa))}</span>`).join('') || '—'}</td>
-    </tr>`).join('');
+    let mesAnterior = null;
+    const linhas = d.linhas.map((l) => {
+      const mes = l.mes_previsto !== mesAnterior
+        ? `<tr class="linha-grupo"><th colspan="6" scope="rowgroup">${R.esc(R.mesLongo(l.mes_previsto))}</th></tr>` : '';
+      mesAnterior = l.mes_previsto;
+      const sub = Boolean(l.id_pai);
+      return `${mes}<tr class="${sub ? 'linha-sub' : ''}">
+        <td class="mono">${sub ? '<span class="seta-sub" aria-hidden="true">↳</span>' : ''}${R.esc(l.id_portflow)}${sub ? `<span class="visualmente-oculto">, sub-ID de ${R.esc(l.id_pai)}</span>` : ''}</td>
+        <td><span class="celula-curso">${R.esc(R.titulo(l.curso))}</span>
+            <span class="celula-meta">${R.esc(R.titulo(l.marca))} · ${R.esc(R.titulo(l.forma_entrega))} · ${l.tipo_demanda === 'CURSO NOVO NA MARCA' ? 'curso novo na marca' : 'nova forma de entrega'}</span></td>
+        <td class="num">${R.esc(R.dia(l.data_prevista_subida))}</td>
+        <td>${R.status(l.status)}</td>
+        <td>${R.trilha(l.etapas)}</td>
+        <td class="celula-meta">${R.esc(R.titulo(l.grau))}<br>${R.esc(R.titulo(l.area))}</td>
+      </tr>`;
+    }).join('');
     R.preencher('g-tabela', `
       <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Solicitações">
-        <table>
+        <table class="tabela-gtm">
           <thead><tr>
-            <th scope="col">ID PortFlow</th><th scope="col">Curso</th><th scope="col">Marca</th><th scope="col">Forma</th>
-            <th scope="col">Tipo de demanda</th><th scope="col" class="num">Mês previsto</th><th scope="col" class="num">Subida prevista</th>
-            <th scope="col">Status</th><th scope="col">Etapas</th>
+            <th scope="col">ID PortFlow</th><th scope="col">Curso</th><th scope="col" class="num">Subida prevista</th>
+            <th scope="col">Status</th><th scope="col">Etapas</th><th scope="col">Grau · área</th>
           </tr></thead>
           <tbody>${linhas}</tbody>
         </table>

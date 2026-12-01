@@ -16,6 +16,9 @@ export default {
         ${R.bloco({ id: 'm-tema', titulo: 'Por tema', largura: 'dois-tercos',
           nota: 'Ordenado pelo número de pedidos. O tempo total indica onde a automação devolve mais horas.' })}
         ${R.bloco({ id: 'm-area-g', titulo: 'Quem pede', largura: 'terco', conteudo: R.areaGrafico('g-m-area', 'alto') })}
+        ${R.bloco({ id: 'm-horas-g', titulo: 'Horas por tema', largura: 'dois-tercos',
+          nota: 'Em azul, os temas que podem ser automatizados.', conteudo: R.areaGrafico('g-m-horas', 'alto') })}
+        ${R.bloco({ id: 'm-canal-g', titulo: 'Por onde chegam', largura: 'terco', conteudo: R.areaGrafico('g-m-canal', 'alto') })}
         ${R.secao('Registro completo')}
         ${R.bloco({ id: 'm-linhas', titulo: 'Registro', largura: 'inteiro' })}
       </div>`;
@@ -33,6 +36,21 @@ export default {
       { rotulo: 'Horas gastas', valor: minutos / 60, formato: 'dec', nota: 'soma do tempo de resposta' },
       { rotulo: 'Automatizáveis', valor: pedidos ? auto / pedidos : null, formato: 'pct', nota: 'dos pedidos' },
     ]));
+    const temas = [...d.por_tema].sort((a, b) => (b.tempo_total_min || 0) - (a.tempo_total_min || 0));
+    R.grafico('g-m-horas', {
+      rotulos: temas.map((t) => R.titulo(t.tema)),
+      series: [{ rotulo: 'Horas', dados: temas.map((t) => (t.tempo_total_min || 0) / 60), cor: temas.map((t) => (t.automatizavel ? R.CORES.destaque : R.CORES.cinza)) }],
+      opcoes: { indexAxis: 'y', scales: { x: { grid: { display: true } }, y: { grid: { display: false }, ticks: { autoSkip: false } } },
+        plugins: { tooltip: { callbacks: { label: (c) => ` ${R.dec(c.parsed.x)} h · ${temas[c.dataIndex].automatizavel ? 'automatizável' : 'manual'}` } } } },
+      descricao: temas.slice(0, 3).map((t) => `${R.titulo(t.tema)}: ${R.dec((t.tempo_total_min || 0) / 60)} h`).join('; '),
+    });
+    R.grafico('g-m-canal', {
+      tipo: 'doughnut',
+      rotulos: d.por_canal.map((c) => R.titulo(c.canal)),
+      series: [{ rotulo: 'Pedidos', dados: d.por_canal.map((c) => c.pedidos), cor: [R.CORES.destaque, R.CORES.tinta, R.CORES.azulClaro, R.CORES.cinza, R.CORES.cinzaClaro] }],
+      opcoes: { cutout: '64%', plugins: { legend: { display: true, position: 'bottom' } } },
+      descricao: d.por_canal.map((c) => `${R.titulo(c.canal)}: ${c.pedidos}`).join('; '),
+    });
     const maxT = Math.max(1, ...d.por_tema.map((t) => t.tempo_total_min || 0));
     R.tabela('m-tema', {
       legenda: 'Pedidos por tema',

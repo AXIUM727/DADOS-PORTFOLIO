@@ -54,26 +54,31 @@ export default {
       R.preencher('r-radar', R.vazio('Nenhum lançamento previsto neste recorte.', ' Tire algum filtro para ver resultados.'));
       return;
     }
-    R.preencher('r-radar', `<div class="radar">${d.meses.map((m) => `
-      <section class="radar__mes" aria-label="${R.esc(R.mesLongo(m.mes))}">
+    // mês corrente ganha destaque; meses passados ficam mais discretos
+    const agora = new Date();
+    const mesAtual = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-01`;
+    R.preencher('r-radar', `<div class="radar">${d.meses.map((m) => {
+      const fase = m.mes === mesAtual ? 'atual' : m.mes < mesAtual ? 'passado' : 'futuro';
+      return `
+      <section class="radar__mes radar__mes--${fase}" aria-label="${R.esc(R.mesLongo(m.mes))}">
         <div class="radar__cabeca">
-          <h2 class="radar__nome">${R.esc(R.mesLongo(m.mes))}</h2>
-          <span class="rotulo">${R.num(m.total)} ${m.total === 1 ? 'item' : 'itens'}</span>
+          <h3 class="radar__nome">${R.esc(R.mesLongo(m.mes))}</h3>
+          <span class="radar__total">${fase === 'atual' ? '<span class="radar__agora">este mês</span>' : ''}<b>${R.num(m.total)}</b> ${m.total === 1 ? 'item' : 'itens'}</span>
         </div>
         <ul class="radar__itens">${m.itens.map((i) => `
-          <li class="radar__item">
+          <li class="radar__item${i.id_pai ? ' radar__item--sub' : ''} radar__item--${i.tipo_demanda === 'CURSO NOVO NA MARCA' ? 'novo' : 'forma'}">
             <p class="radar__curso">${R.esc(R.titulo(i.curso))}</p>
             <p class="radar__meta">
               ${R.esc(R.titulo(i.marca))} · ${R.esc(R.titulo(i.forma_entrega))} · subida ${R.esc(R.dia(i.data_prevista_subida))}
             </p>
-            <p class="radar__meta">
-              <span class="mono">${R.esc(i.id_portflow)}</span>
-              ${i.id_pai ? `<span class="rotulo">sub-ID de ${R.esc(i.id_pai)}</span>` : ''}
-              <span class="etiqueta${i.status === 'CANCELADA' ? ' etiqueta--destaque' : i.status === 'PUBLICADA' ? ' etiqueta--cheia' : ''}">${R.esc(R.titulo(i.status))}</span>
+            <p class="radar__rodape">
+              <span class="mono">${i.id_pai ? '↳ ' : ''}${R.esc(i.id_portflow)}</span>
+              ${R.status(i.status)}
               <span class="etiqueta">${i.tipo_demanda === 'CURSO NOVO NA MARCA' ? 'Curso novo' : 'Nova forma'}</span>
             </p>
           </li>`).join('')}
         </ul>
-      </section>`).join('')}</div>`);
+      </section>`;
+    }).join('')}</div>`);
   },
 };

@@ -102,22 +102,32 @@ begin
   end if;
 
   with s as (
-    select x.id_portflow, x.id_pai, x.curso, x.cod_curso_mestre, x.area_conhecimento, x.grau, x.marca,
+    select x.id_portflow, x.id_pai, x.id_principal, x.curso, x.cod_curso_mestre, x.area_conhecimento, x.grau, x.marca,
            x.forma_entrega, x.tipo_demanda, x.mes_previsto, x.data_prevista_subida, x.status, x.etapa_atual
     from resumo.solicitacao_filtrada(p_marca, p_forma_entrega, p_tipo_demanda, p_status, p_area, p_grau, p_mes_ini, p_mes_fim) x
     where v_padrao is null or x.curso ilike v_padrao or x.id_portflow ilike v_padrao
   ),
+  -- Ordem: mês, curso, e cada ID principal seguido dos seus sub-IDs.
   pagina as (
     select s.id_portflow, s.id_pai, s.curso, s.cod_curso_mestre, s.area_conhecimento, s.grau, s.marca,
-           s.forma_entrega, s.tipo_demanda, s.mes_previsto, s.data_prevista_subida, s.status, s.etapa_atual
+           s.forma_entrega, s.tipo_demanda, s.mes_previsto, s.data_prevista_subida, s.status, s.etapa_atual,
+           row_number() over (order by s.mes_previsto, s.curso, s.id_principal, s.id_pai nulls first, s.id_portflow) as ordem
     from s
-    order by s.mes_previsto, s.curso, s.id_portflow
+    order by ordem
     limit v_lim offset v_off
   )
   select jsonb_build_object(
     'total', (select count(*) from s),
     'limite', v_lim,
     'offset', v_off,
+    'resumo', jsonb_build_object(
+      'ids_principais', (select count(distinct s.id_principal) from s),
+      'cursos', (select count(distinct s.cod_curso_mestre) from s),
+      'por_status', (select coalesce(jsonb_object_agg(t.status, t.n), '{}') from (
+          select s.status, count(*) as n from s group by s.status) t),
+      'por_etapa', (select coalesce(jsonb_object_agg(t.etapa_atual, t.n), '{}') from (
+          select s.etapa_atual, count(*) as n from s where s.status <> 'CANCELADA' group by s.etapa_atual) t)
+    ),
     'linhas', (select coalesce(jsonb_agg(jsonb_build_object(
         'id_portflow', p.id_portflow, 'id_pai', p.id_pai, 'curso', p.curso, 'cod_curso_mestre', p.cod_curso_mestre,
         'area', p.area_conhecimento, 'grau', p.grau, 'marca', p.marca, 'forma_entrega', p.forma_entrega,
@@ -126,7 +136,7 @@ begin
         'etapas', (select coalesce(jsonb_agg(jsonb_build_object('etapa', e.etapa, 'status', e.status, 'data', e.data)
                      order by e.data nulls last, e.etapa), '[]')
                    from public.solicitacao_etapa e where e.id_portflow = p.id_portflow))
-        order by p.mes_previsto, p.curso, p.id_portflow), '[]') from pagina p)
+        order by p.ordem), '[]') from pagina p)
   ) into v;
   return v;
 end;

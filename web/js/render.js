@@ -376,11 +376,38 @@ function encher(el) {
   }));
 }
 export function aplicarLarguras(raiz) {
+  // posição horizontal (linhas do tempo): aplicada já, sem animação
+  raiz.querySelectorAll('[data-esq]').forEach((el) => { el.style.left = `${el.dataset.esq}%`; });
   const escondido = raiz.closest('.revelar:not(.visivel)');
   raiz.querySelectorAll('[data-largura]').forEach((el) => {
     if (reduzMovimento.matches) el.style.width = `${el.dataset.largura}%`;
     else if (!escondido) encher(el);
   });
+}
+
+// ─── GTM: status e trilha de etapas ────────────────────────────────────
+const CLASSE_STATUS = {
+  PUBLICADA: 'publicada', 'EM IMPLANTAÇÃO': 'implantacao', APROVADA: 'aprovada',
+  'EM ANÁLISE': 'analise', CANCELADA: 'cancelada',
+};
+export const ORDEM_STATUS = ['EM ANÁLISE', 'APROVADA', 'EM IMPLANTAÇÃO', 'PUBLICADA', 'CANCELADA'];
+export const status = (s) =>
+  `<span class="status status--${CLASSE_STATUS[s] || 'analise'}"><i aria-hidden="true"></i>${esc(titulo(s))}</span>`;
+
+// Portfólio → Sites → Mídia. Cada passo: concluído, em andamento, cancelado ou pendente.
+const PASSOS = ['PORTFÓLIO', 'SITES', 'MÍDIA'];
+export function trilha(etapas = []) {
+  const por = new Map(etapas.map((e) => [e.etapa, e]));
+  const passos = PASSOS.map((p) => {
+    const e = por.get(p);
+    const estado = !e ? 'pendente' : e.status === 'CONCLUÍDA' ? 'feito' : e.status === 'CANCELADA' ? 'cancelado' : 'atual';
+    const quando = e?.data ? ` em ${dia(e.data)}` : '';
+    const texto = { feito: 'concluída', atual: 'em andamento', cancelado: 'cancelada', pendente: 'pendente' }[estado];
+    return `<li class="trilha__passo trilha__passo--${estado}" title="${esc(titulo(p))}: ${texto}${quando}">
+      <span class="trilha__ponto" aria-hidden="true"></span><span class="trilha__nome">${esc(titulo(p))}</span>
+      <span class="visualmente-oculto">: ${texto}${quando}</span></li>`;
+  }).join('');
+  return `<ol class="trilha" aria-label="Etapas">${passos}</ol>`;
 }
 
 export const etiquetas = (lista, classe = '') =>
