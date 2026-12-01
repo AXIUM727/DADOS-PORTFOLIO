@@ -70,7 +70,11 @@ const ASSETS_PGLITE = { 'pglite.wasm': 'pglite.wasm', 'initdb.wasm': 'initdb.was
 
 async function principal() {
   console.log('Construindo a demonstração…');
-  await rm(DIST, { recursive: true, force: true });
+  // limpa dist/ mas preserva o vínculo com o projeto da Vercel (.vercel)
+  await mkdir(DIST, { recursive: true });
+  for (const item of await readdir(DIST)) {
+    if (item !== '.vercel') await rm(join(DIST, item), { recursive: true, force: true });
+  }
   await mkdir(join(DIST, 'demo'), { recursive: true });
   await mkdir(SAIDA, { recursive: true });
   await mkdir(GERADO, { recursive: true });

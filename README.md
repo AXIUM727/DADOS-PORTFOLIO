@@ -89,7 +89,7 @@ cd deploy
 npm install
 npm run build      # gera deploy/dist (site) e deploy/saida/portfolio-consulta.html (arquivo único)
 npm run servir     # testa o site em http://localhost:5174
-npx vercel deploy dist --prod   # publica (login uma vez: npx vercel login)
+cd dist && npx vercel deploy --prod --yes   # publica (login uma vez: npx vercel login)
 ```
 
 - `deploy/dist`: site estático; o banco vai pronto em `demo/banco.tar.gz`.
