@@ -1,0 +1,205 @@
+// Inicialização: sessão → autorização → casca do site → página da URL.
+
+import { CONFIG } from './config.js';
+import * as D from './dados.js';
+import * as R from './render.js';
+import { estado, lerDoHash, aplicarFiltros, montarBarra, definirMontagem, mudarPagina, MODULOS } from './filtros.js';
+import { PAGINAS, paginaPorId } from '../paginas/index.js';
+
+const app = document.getElementById('app');
+
+// ─── Telas fora do site (sem sessão, sem acesso, sem config) ───────────
+function telaEntrada({ mensagem = '', erro = false, email = '' } = {}) {
+  document.title = 'Entrar · Portfólio · Consulta';
+  const local = CONFIG.AMBIENTE === 'local';
+  app.innerHTML = `
+    <div class="entrada entra">
+      <div class="entrada__marca"><span class="rotulo">YDUQS · Portfólio</span><span class="rotulo">Acesso restrito</span></div>
+      <main class="entrada__corpo" id="conteudo">
+        <h1 class="entrada__titulo">Portfólio<br><em>em consulta.</em></h1>
+        <p class="entrada__texto">O que existe, onde existe e o que vai ser lançado: portfólio de cursos e calendário de GTM num só lugar.</p>
+        <form class="entrada__form" id="form-entrada" novalidate>
+          <label class="rotulo" for="email">E-mail corporativo</label>
+          <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required value="${R.esc(email)}" placeholder="nome@empresa.com.br">
+          <button class="botao" type="submit">Enviar link de acesso</button>
+        </form>
+        <div class="entrada__aviso" id="aviso-entrada" role="status" aria-live="polite">${mensagem ? (erro ? R.avisoErro(mensagem) : `<div class="aviso"><p>${mensagem}</p></div>`) : ''}</div>
+      </main>
+      <div class="entrada__rodape">
+        <span class="rotulo">Entrada sem senha: você recebe um link por e-mail.</span>
+        ${local ? '<span class="rotulo">Ambiente local · o link aparece no terminal do servidor</span>' : ''}
+      </div>
+    </div>`;
+
+  const form = document.getElementById('form-entrada');
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const campo = form.email;
+    const valor = campo.value.trim().toLowerCase();
+    const aviso = document.getElementById('aviso-entrada');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(valor)) {
+      aviso.innerHTML = R.avisoErro({ titulo: 'Confira o e-mail.', detalhe: 'Use o endereço completo, como nome@empresa.com.br.' });
+      campo.focus();
+      return;
+    }
+    const botao = form.querySelector('button');
+    botao.disabled = true;
+    botao.textContent = 'Enviando…';
+    try {
+      await D.enviarLinkMagico(valor);
+      aviso.innerHTML = `<div class="aviso"><p class="aviso__titulo">Link enviado para ${R.esc(valor)}.</p>
+        <p>Abra o e-mail <strong>neste mesmo navegador</strong> e clique no link. Ele vale por uma hora.</p></div>`;
+      botao.textContent = 'Reenviar link';
+    } catch (e) {
+      aviso.innerHTML = R.avisoErro(e);
+      botao.textContent = 'Enviar link de acesso';
+    } finally {
+      botao.disabled = false;
+    }
+  });
+}
+
+function telaSemAcesso(email) {
+  document.title = 'Sem acesso · Portfólio · Consulta';
+  app.innerHTML = `
+    <div class="entrada entra">
+      <div class="entrada__marca"><span class="rotulo">YDUQS · Portfólio</span><span class="rotulo">Acesso restrito</span></div>
+      <main class="entrada__corpo" id="conteudo">
+        <h1 class="entrada__titulo">Acesso<br><em>não liberado.</em></h1>
+        <p class="entrada__texto">Você entrou como <strong>${R.esc(email)}</strong>, mas este e-mail não está na lista de acesso (ou está inativo). Peça ao time de Portfólio para liberar.</p>
+        <button class="botao botao--fantasma" type="button" id="sair">Sair e usar outro e-mail</button>
+      </main>
+      <div class="entrada__rodape"><span class="rotulo">Portfólio · Consulta</span></div>
+    </div>`;
+  document.getElementById('sair').addEventListener('click', async () => {
+    await D.sair();
+    telaEntrada();
+  });
+}
+
+function telaMensagem(tituloTela, erro) {
+  app.innerHTML = `
+    <div class="entrada">
+      <div class="entrada__marca"><span class="rotulo">YDUQS · Portfólio</span></div>
+      <main class="entrada__corpo" id="conteudo">
+        <h1 class="entrada__titulo">${tituloTela}</h1>
+        ${R.avisoErro(erro)}
+      </main>
+      <div class="entrada__rodape"></div>
+    </div>`;
+}
+
+// ─── Casca do site ─────────────────────────────────────────────────────
+function montarCasca(email) {
+  app.innerHTML = `
+    <header class="topo">
+      <div class="topo__linha">
+        <a class="topo__marca" href="#/" data-inicio>Portfólio <span>· Consulta</span></a>
+        <nav class="modulos" aria-label="Módulos" id="modulos"></nav>
+        <div class="topo__usuario">
+          <span class="rotulo" id="base-atualizada"></span>
+          <span class="rotulo topo__email" title="${R.esc(email)}">${R.esc(email)}</span>
+          <button type="button" class="link-acao" id="sair">Sair</button>
+        </div>
+      </div>
+      <nav class="abas" aria-label="Páginas do módulo" id="abas"></nav>
+    </header>
+    <section class="filtros" id="filtros" aria-labelledby="filtros-titulo">
+      <div class="filtros__linha" id="filtros-linha"></div>
+    </section>
+    <main id="conteudo" tabindex="-1"></main>`;
+
+  document.getElementById('sair').addEventListener('click', async () => {
+    await D.sair();
+    location.hash = '';
+    telaEntrada({ mensagem: 'Você saiu.' });
+  });
+
+  // Links de navegação: interceptados para manter os filtros em comum.
+  app.addEventListener('click', (ev) => {
+    const link = ev.target.closest('a[data-pagina], a[data-inicio]');
+    if (!link || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button !== 0) return;
+    ev.preventDefault();
+    mudarPagina(link.dataset.pagina || PAGINAS[0].id);
+  });
+}
+
+function desenharNavegacao() {
+  const atual = paginaPorId(estado.pagina);
+  document.getElementById('modulos').innerHTML = Object.entries(MODULOS).map(([id, m]) => {
+    const primeira = PAGINAS.find((p) => p.modulo === id);
+    const curto = id === 'portfolio' ? 'Portfólio' : m.rotulo;
+    return `<a href="#/${primeira.id}" data-pagina="${primeira.id}"${atual.modulo === id ? ' aria-current="true"' : ''}><span class="longo">${R.esc(m.rotulo)}</span><span class="curto" aria-hidden="true">${R.esc(curto)}</span></a>`;
+  }).join('');
+  document.getElementById('abas').innerHTML = PAGINAS.filter((p) => p.modulo === atual.modulo)
+    .map((p) => `<a href="#/${p.id}" data-pagina="${p.id}"${p.id === atual.id ? ' aria-current="page"' : ''}>${R.esc(p.titulo)}</a>`)
+    .join('');
+  document.querySelector('#abas [aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+function montarPagina({ focar = false } = {}) {
+  const p = paginaPorId(estado.pagina);
+  document.title = `${p.titulo} · Portfólio · Consulta`;
+  desenharNavegacao();
+  montarBarra();
+  R.esquecerTabelas();
+  const main = document.getElementById('conteudo');
+  main.innerHTML = `
+    <div class="entra">
+      ${R.cabecalho({ titulo: p.titulo, descricao: p.descricao })}
+      <div id="erro-pagina"></div>
+      <div id="corpo-pagina">${p.montar(estado)}</div>
+    </div>`;
+  R.liberarGraficos();
+  if (focar) {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    document.getElementById('titulo-pagina')?.focus({ preventScroll: true });
+  }
+}
+
+// ─── Início ────────────────────────────────────────────────────────────
+async function iniciar() {
+  if (!D.configurado()) {
+    telaMensagem('Configuração<br><em>pendente.</em>', {
+      titulo: 'O site ainda não foi ligado ao banco.',
+      detalhe: 'Preencha web/js/config.js com a URL do projeto e a chave anon do Supabase.',
+    });
+    return;
+  }
+  let sessao;
+  try {
+    sessao = await D.sessaoAtual(); // também troca o ?code= do link mágico pela sessão
+  } catch (e) {
+    telaEntrada({ mensagem: e, erro: true });
+    return;
+  }
+  if (new URLSearchParams(location.search).has('code')) {
+    history.replaceState(null, '', location.pathname + location.hash);
+  }
+  if (!sessao) {
+    telaEntrada();
+    return;
+  }
+
+  try {
+    if (!(await D.estaAutorizado())) {
+      telaSemAcesso(sessao.user.email);
+      return;
+    }
+  } catch (e) {
+    telaMensagem('Não foi possível<br><em>verificar o acesso.</em>', e);
+    return;
+  }
+
+  D.aoMudarSessao((evento) => {
+    if (evento === 'SIGNED_OUT') telaEntrada({ mensagem: 'Sua sessão terminou. Entre de novo.' });
+  });
+
+  montarCasca(sessao.user.email);
+  definirMontagem(montarPagina);
+  lerDoHash();
+  montarPagina();
+  aplicarFiltros();
+}
+
+iniciar();

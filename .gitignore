@@ -26,3 +26,6 @@ carga/entrada/
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Screenshots dos testes de navegador
+tests/screenshots/

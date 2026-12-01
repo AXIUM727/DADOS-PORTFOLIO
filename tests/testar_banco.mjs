@@ -1,18 +1,16 @@
 // Testa migrations + seed num Postgres em memória (PGlite), sem precisar de Supabase.
 // Uso:  cd tests && npm install && npm test
-//
-// Simula o que o Supabase já traz pronto: schemas auth/extensions, papéis
-// anon/authenticated e os grants padrão do schema public. pg_cron não existe
-// no PGlite, então a migration de agendamento é pulada (só checada a sintaxe no Supabase).
+// A montagem do banco (stub do Supabase + migrations + seed) fica em banco_local.mjs.
 
-import { PGlite } from '@electric-sql/pglite';
-import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
-import { readFileSync, readdirSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { montarBanco } from './banco_local.mjs';
 
-const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
-const db = new PGlite({ extensions: { pg_trgm } });
+let db;
+try {
+  db = await montarBanco({ log: console.log });
+} catch (e) {
+  console.error(`  FALHOU ${e.message}`);
+  process.exit(1);
+}
 
 let falhas = 0;
 const ok = (cond, msg) => {
@@ -20,40 +18,6 @@ const ok = (cond, msg) => {
   if (!cond) falhas++;
 };
 
-// ─── Stub do ambiente Supabase ─────────────────────────────────────────
-await db.exec(`
-  create schema extensions;
-  create schema auth;
-  create role anon nologin;
-  create role authenticated nologin;
-  create role service_role nologin bypassrls;
-  create function auth.email() returns text language sql stable
-    as $$ select nullif(current_setting('request.jwt.claim.email', true), '') $$;
-  grant usage on schema auth, extensions, public to anon, authenticated, service_role;
-  grant execute on function auth.email() to anon, authenticated;
-  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
-`);
-
-// ─── Migrations ────────────────────────────────────────────────────────
-const pastaMig = join(raiz, 'supabase', 'migrations');
-for (const arq of readdirSync(pastaMig).filter((f) => f.endsWith('.sql')).sort()) {
-  if (arq.includes('cron')) {
-    console.log(`  --   ${arq} (pulada: pg_cron não existe no PGlite)`);
-    continue;
-  }
-  try {
-    await db.exec(readFileSync(join(pastaMig, arq), 'utf8'));
-    console.log(`  ok   migration ${arq}`);
-  } catch (e) {
-    console.error(`  FALHOU migration ${arq}: ${e.message}`);
-    process.exit(1);
-  }
-}
-
-// ─── Seed ──────────────────────────────────────────────────────────────
-await db.exec(readFileSync(join(raiz, 'supabase', 'seed', 'seed.sql'), 'utf8'));
 const um = async (sql, params) => (await db.query(sql, params)).rows[0];
 
 console.log('\nVolumes do seed');

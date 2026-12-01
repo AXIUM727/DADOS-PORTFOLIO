@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node testar_banco.mjs"
+    "test": "node testar_banco.mjs",
+    "dev": "node servidor_local.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1"

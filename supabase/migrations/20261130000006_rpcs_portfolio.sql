@@ -42,6 +42,8 @@ begin
       from resumo.sku_filtrado(p_marca, p_forma_entrega, p_regiao, p_unidade, p_tipologia, p_tipo_operacao, null, p_grau) f where f.ativo) x),
     'grau', (select coalesce(jsonb_agg(v order by v), '[]') from (select distinct f.grau v
       from resumo.sku_filtrado(p_marca, p_forma_entrega, p_regiao, p_unidade, p_tipologia, p_tipo_operacao, p_area, null) f where f.ativo) x),
+    'meses', (select coalesce(jsonb_agg(x.mes order by x.mes), '[]')
+      from (select distinct sm.mes_ref as mes from resumo.sku_mensal sm) x),
     'atualizado_em', (select max(sm.mes_ref) from resumo.sku_mensal sm)
   );
 end;

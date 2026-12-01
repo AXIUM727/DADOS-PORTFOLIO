@@ -1,0 +1,132 @@
+// ─── Bloco 1: BUSCAR ───────────────────────────────────────────────────
+// Tudo que fala com o Supabase passa por aqui: sessão, autorização e RPCs.
+// Nenhuma outra parte do site chama a rede.
+
+import { CONFIG } from './config.js';
+
+const CACHE_TTL_MS = 10 * 60 * 1000;
+const cache = new Map(); // chave "rpc|params" -> { quando, promessa }
+
+let sb = null;
+
+export function configurado() {
+  return Boolean(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);
+}
+
+export function cliente() {
+  if (sb) return sb;
+  if (!configurado()) throw new ErroDados('O site ainda não foi ligado ao banco.', 'Preencha web/js/config.js com a URL e a chave anon do Supabase.');
+  sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, {
+    auth: {
+      flowType: 'pkce',          // o link mágico volta com ?code=, sem token na URL
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+      storageKey: 'portfolio-consulta-sessao',
+    },
+  });
+  return sb;
+}
+
+export class ErroDados extends Error {
+  constructor(titulo, detalhe = '', codigo = '') {
+    super(titulo);
+    this.titulo = titulo;
+    this.detalhe = detalhe;
+    this.codigo = codigo;
+  }
+}
+
+// Erros do PostgREST/Postgres → mensagem que a pessoa entende.
+function traduzir(error) {
+  const msg = error?.message || String(error);
+  const code = error?.code || '';
+  if (code === '42501' || /Acesso não autorizado|permission denied/i.test(msg)) {
+    return new ErroDados('Seu acesso não está liberado.', 'Peça ao time de Portfólio para incluir seu e-mail na lista de acesso.', code);
+  }
+  if (code === 'PGRST301' || /JWT/i.test(msg)) {
+    return new ErroDados('Sua sessão expirou.', 'Entre de novo com o link enviado por e-mail.', code);
+  }
+  if (code === 'PGRST202') {
+    return new ErroDados('Esta consulta não existe no banco.', 'As migrations podem não ter sido aplicadas. ' + msg, code);
+  }
+  if (code === 'P0002' || code === '22023') return new ErroDados(msg, '', code);
+  if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) {
+    return new ErroDados('Sem conexão com o banco.', 'Confira a internet. Se persistir, o projeto do Supabase pode estar pausado por inatividade.', 'rede');
+  }
+  return new ErroDados('Não foi possível carregar os dados.', msg, code);
+}
+
+// ─── Sessão e autorização ──────────────────────────────────────────────
+export async function sessaoAtual() {
+  const { data, error } = await cliente().auth.getSession();
+  if (error) throw traduzir(error);
+  return data.session;
+}
+
+export async function enviarLinkMagico(email) {
+  const destino = location.origin + location.pathname;
+  const { error } = await cliente().auth.signInWithOtp({
+    email,
+    // Só entra quem já foi convidado no Supabase Auth; ninguém se cadastra sozinho.
+    options: { emailRedirectTo: destino, shouldCreateUser: false },
+  });
+  if (error) {
+    if (/signups not allowed|not allowed|user not found/i.test(error.message)) {
+      throw new ErroDados('Este e-mail não tem acesso.', 'Peça ao time de Portfólio para liberar seu e-mail.');
+    }
+    if (/rate limit|too many/i.test(error.message)) {
+      throw new ErroDados('Muitos pedidos de link em pouco tempo.', 'Espere um minuto e tente de novo.');
+    }
+    throw traduzir(error);
+  }
+}
+
+export async function sair() {
+  cache.clear();
+  await cliente().auth.signOut();
+}
+
+export function aoMudarSessao(callback) {
+  return cliente().auth.onAuthStateChange((evento, sessao) => callback(evento, sessao));
+}
+
+// A política RLS só devolve a linha da própria pessoa, e só se ela estiver ativa.
+export async function estaAutorizado() {
+  const { data, error } = await cliente().from('usuario_autorizado').select('email').limit(1);
+  if (error) throw traduzir(error);
+  return data.length > 0;
+}
+
+// ─── RPCs com cache por combinação de filtros ──────────────────────────
+// Parâmetros vazios viram null (= não filtrar) e a ordem das chaves é
+// normalizada para que a mesma combinação sempre caia na mesma entrada.
+function normalizar(params) {
+  const saida = {};
+  for (const chave of Object.keys(params).sort()) {
+    const v = params[chave];
+    if (v === undefined || v === '' || (Array.isArray(v) && v.length === 0)) continue;
+    saida[chave] = Array.isArray(v) ? [...v].sort() : v;
+  }
+  return saida;
+}
+
+export async function rpc(nome, params = {}, { semCache = false } = {}) {
+  const p = normalizar(params);
+  const chave = `${nome}|${JSON.stringify(p)}`;
+  const agora = Date.now();
+  const emCache = cache.get(chave);
+  if (!semCache && emCache && agora - emCache.quando < CACHE_TTL_MS) return emCache.promessa;
+
+  const promessa = cliente().rpc(nome, p).then(({ data, error }) => {
+    if (error) throw traduzir(error);
+    return data;
+  });
+  cache.set(chave, { quando: agora, promessa });
+  promessa.catch(() => cache.delete(chave)); // erro não fica em cache
+  return promessa;
+}
+
+export function limparCache() {
+  cache.clear();
+}
