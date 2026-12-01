@@ -19,7 +19,11 @@ Fonte (arquivos) → carga/ (Python, service_role) → Supabase
 | 2. Banco (tabelas, índices, pg_trgm, RLS) | feita e testada |
 | 3. Seed fictício | feito (150 cursos, 20 unidades, 40 polos, ~2.500 SKUs, 13 meses) |
 | 4. Resumos + RPCs + pg_cron | feita e testada (cron só no Supabase) |
-| 5–9 | a fazer |
+| 5. Casca do site (login, layout, navegação, filtros em cascata, URL) | feita e verificada no navegador |
+| 6. Páginas de portfólio (7) | feitas |
+| 7. Páginas GTM (6) | feitas |
+| 8. Carga real | aguardando formato da base |
+| 9. Revisão final + auditoria de segurança | a fazer |
 
 ## Banco
 
@@ -49,7 +53,20 @@ RPCs que o front chama: `rpc_filtros`, `rpc_composicao`, `rpc_dinamica`, `rpc_co
 4. Cadastrar os e-mails liberados em `public.usuario_autorizado` (pelo SQL Editor, nunca pelo front).
 5. *Authentication → Providers → Email*: ligar o link mágico e desligar o cadastro aberto, se possível.
 
-### Testar sem Supabase
+### Rodar o site localmente (sem Supabase)
+
+```
+cd tests
+npm install
+npm run dev       # http://localhost:5173
+```
+
+O servidor local imita o Supabase (RPC, RLS, link mágico) sobre o seed fictício.
+Entre com `pessoa.portfolio@exemplo.com.br`; o link de acesso aparece no terminal.
+Para percorrer todas as páginas em desktop e 320px com screenshots:
+`python tests/verificar_site.py` (com o servidor rodando).
+
+### Testar o banco sem Supabase
 
 ```
 cd tests
