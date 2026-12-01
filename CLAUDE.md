@@ -7,7 +7,9 @@ Stack: Supabase (Postgres + Auth + RLS + pg_cron) → site estático HTML/CSS/JS
 ## Vocabulário (obrigatório na interface)
 - **Forma de entrega** (EAD, ao vivo, presencial, semipresencial). Nunca "modalidade", "modelo" nem "formato de entrega". Coluna: `forma_entrega`.
 - **Curso mestre** (`cod_curso_mestre`), **SKU** (curso × unidade × forma de entrega), **Unidade** (faculdade), **Polo** (entidade separada), **PortFlow** (ID da solicitação), **FDI**, **Ciclo** (ex.: `27.1`).
-- Interface toda em português. Visual preto e branco (cinzas ok). Cor só como destaque pontual em gráfico, **nunca roxo/lilás**.
+- Interface toda em português. Tema escuro preto e branco (cinzas ok) com laranja `#FF5A1F` como único destaque, **nunca roxo/lilás** (escolha do usuário em 30/11/2026).
+- Fontes servidas pelo site (sem CDN): Big Shoulders Display (títulos/números), Schibsted Grotesk (texto), Martian Mono (rótulos).
+- Muito movimento é desejado, mas sempre: desligado com `prefers-reduced-motion`, e nada escondido só por CSS (a classe que esconde é posta pelo JS).
 
 ## Regras — SQL
 - Índice nas colunas de filtro; em índice composto, a coluna mais filtrada primeiro. Não indexar toda coluna.

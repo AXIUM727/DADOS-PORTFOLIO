@@ -116,7 +116,13 @@ function montarCasca(email) {
     <section class="filtros" id="filtros" aria-labelledby="filtros-titulo">
       <div class="filtros__linha" id="filtros-linha"></div>
     </section>
+    <div class="faixa" id="faixa" aria-hidden="true" hidden></div>
     <main id="conteudo" tabindex="-1"></main>`;
+
+  window.addEventListener('resize', () => {
+    posicionarIndicador('modulos', false);
+    posicionarIndicador('abas', false);
+  });
 
   document.getElementById('sair').addEventListener('click', async () => {
     await D.sair();
@@ -133,17 +139,54 @@ function montarCasca(email) {
   });
 }
 
+// Marcador laranja que desliza da aba anterior até a aba atual.
+const posicoes = new Map(); // id da nav -> { x, w }
+function posicionarIndicador(navId, animar = true) {
+  const nav = document.getElementById(navId);
+  const ind = nav?.querySelector('.indicador');
+  const ativo = nav?.querySelector('[aria-current]');
+  if (!ind || !ativo) return;
+  const x = ativo.offsetLeft;
+  const w = ativo.offsetWidth;
+  const antes = posicoes.get(navId);
+  if (antes && animar && !R.reduzMovimento.matches) {
+    ind.style.transition = 'none';
+    ind.style.transform = `translateX(${antes.x}px)`;
+    ind.style.width = `${antes.w}px`;
+    void ind.offsetWidth; // aplica a posição antiga antes de animar
+    ind.style.transition = '';
+  }
+  ind.style.transform = `translateX(${x}px)`;
+  ind.style.width = `${w}px`;
+  posicoes.set(navId, { x, w });
+}
+
 function desenharNavegacao() {
   const atual = paginaPorId(estado.pagina);
   document.getElementById('modulos').innerHTML = Object.entries(MODULOS).map(([id, m]) => {
     const primeira = PAGINAS.find((p) => p.modulo === id);
     const curto = id === 'portfolio' ? 'Portfólio' : m.rotulo;
     return `<a href="#/${primeira.id}" data-pagina="${primeira.id}"${atual.modulo === id ? ' aria-current="true"' : ''}><span class="longo">${R.esc(m.rotulo)}</span><span class="curto" aria-hidden="true">${R.esc(curto)}</span></a>`;
-  }).join('');
+  }).join('') + '<span class="indicador" aria-hidden="true"></span>';
+  const mudouModulo = document.getElementById('abas').dataset.modulo !== atual.modulo;
+  document.getElementById('abas').dataset.modulo = atual.modulo;
   document.getElementById('abas').innerHTML = PAGINAS.filter((p) => p.modulo === atual.modulo)
     .map((p) => `<a href="#/${p.id}" data-pagina="${p.id}"${p.id === atual.id ? ' aria-current="page"' : ''}>${R.esc(p.titulo)}</a>`)
-    .join('');
+    .join('') + '<span class="indicador" aria-hidden="true"></span>';
+  if (mudouModulo) posicoes.delete('abas'); // outro módulo: o marcador nasce no lugar
+  posicionarIndicador('modulos');
+  posicionarIndicador('abas');
   document.querySelector('#abas [aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+// Troca de página com View Transitions (o conteúdo sai para cima e o novo
+// sobe), quando o navegador suporta e o movimento é permitido.
+function trocarPagina(opcoes) {
+  if (opcoes?.focar && document.startViewTransition && !R.reduzMovimento.matches) {
+    return document.startViewTransition(() => montarPagina(opcoes)).updateCallbackDone;
+  }
+  montarPagina(opcoes);
+  return Promise.resolve();
 }
 
 function montarPagina({ focar = false } = {}) {
@@ -161,6 +204,7 @@ function montarPagina({ focar = false } = {}) {
     </div>`;
   R.liberarGraficos();
   R.revelar(main);
+  R.letreiro(document.getElementById('titulo-pagina'));
   if (focar) {
     window.scrollTo({ top: 0, behavior: 'instant' });
     document.getElementById('titulo-pagina')?.focus({ preventScroll: true });
@@ -206,7 +250,7 @@ async function iniciar() {
   });
 
   montarCasca(sessao.user.email);
-  definirMontagem(montarPagina);
+  definirMontagem(trocarPagina);
   lerDoHash();
   montarPagina();
   aplicarFiltros();

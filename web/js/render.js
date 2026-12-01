@@ -127,9 +127,16 @@ export function animarNumeros(raiz) {
     const alvo = Number(el.dataset.valor);
     if (!Number.isFinite(alvo)) return;
     const chave = `${pagina}|${kpi.querySelector('.rotulo')?.textContent}`;
-    const de = ultimosValores.has(chave) ? ultimosValores.get(chave) : 0;
+    const jaTinha = ultimosValores.has(chave);
+    const de = jaTinha ? ultimosValores.get(chave) : 0;
     ultimosValores.set(chave, alvo);
     if (reduzMovimento.matches || de === alvo) return;
+    if (jaTinha) {
+      // valor mudou por causa de um filtro: pisca em laranja
+      kpi.classList.remove('mudou');
+      void kpi.offsetWidth; // reinicia a animação
+      kpi.classList.add('mudou');
+    }
     const formato = el.dataset.formato;
     const inteiro = formato === 'num' || formato === 'sinal';
     const sufixo = el.querySelector('small')?.outerHTML ?? '';
@@ -144,6 +151,72 @@ export function animarNumeros(raiz) {
     };
     requestAnimationFrame(passo);
   });
+}
+
+// ─── Letreiro de aeroporto (split-flap) ────────────────────────────────
+// As letras giram por caracteres aleatórios até assentar, da esquerda para a
+// direita. O texto real fica no aria-label, então leitores de tela não
+// ouvem a animação.
+const FLAP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÇÃÉ0123456789';
+export function letreiro(el, { duracao = 750 } = {}) {
+  if (!el || reduzMovimento.matches) return;
+  const final = el.textContent;
+  el.setAttribute('aria-label', final);
+  const inicio = performance.now();
+  const n = final.length;
+  const passo = (t) => {
+    const p = Math.min((t - inicio) / duracao, 1);
+    const fixas = Math.floor(p * n);
+    let s = final.slice(0, fixas);
+    for (let i = fixas; i < n; i++) {
+      s += final[i] === ' ' ? ' ' : FLAP[(Math.random() * FLAP.length) | 0];
+    }
+    el.textContent = s;
+    if (p < 1) requestAnimationFrame(passo);
+    else el.textContent = final;
+  };
+  requestAnimationFrame(passo);
+}
+
+// ─── Faixa rolante com os números da página (placar eletrônico) ────────
+// É decorativa (aria-hidden): repete os KPIs, que já estão na página.
+export function faixa(raiz) {
+  const el = document.getElementById('faixa');
+  if (!el) return;
+  const itens = [...raiz.querySelectorAll('.kpis:not(.carregando) .kpi')].map((k) => {
+    const r = k.querySelector('.rotulo')?.textContent ?? '';
+    const v = k.querySelector('.kpi__valor');
+    const valor = v ? formatar(Number(v.dataset.valor), v.dataset.formato) : '';
+    return `<span class="faixa__item"><span class="faixa__rotulo">${esc(r)}</span><b>${esc(valor)}</b></span>`;
+  });
+  if (!itens.length) {
+    el.hidden = true;
+    return;
+  }
+  el.hidden = false;
+  const bloco = itens.join('<span class="faixa__sep">◆</span>') + '<span class="faixa__sep">◆</span>';
+  // repete até encher a tela e duplica para o laço ficar sem emenda
+  const vezes = Math.max(2, Math.ceil(12 / itens.length));
+  const metade = bloco.repeat(vezes);
+  el.innerHTML = `<div class="faixa__trilho">${metade}${metade}</div>`;
+}
+
+// ─── Brilho que segue o ponteiro (só mouse, só com movimento) ──────────
+if (!reduzMovimento.matches && window.matchMedia('(pointer: fine)').matches) {
+  let pendente = false;
+  let x = 0;
+  let y = 0;
+  window.addEventListener('pointermove', (ev) => {
+    x = ev.clientX;
+    y = ev.clientY;
+    if (pendente) return;
+    pendente = true;
+    requestAnimationFrame(() => {
+      document.documentElement.style.setProperty('--mx', `${x}px`);
+      document.documentElement.style.setProperty('--my', `${y}px`);
+      pendente = false;
+    });
+  }, { passive: true });
 }
 
 // ─── Blocos que surgem ao rolar ────────────────────────────────────────
@@ -350,7 +423,7 @@ const graficos = new Map(); // id do canvas -> instância
  * chart.update() — nunca recria enquanto o canvas continuar na página.
  * descricao: texto alternativo (o gráfico é role="img").
  */
-export function grafico(id, { tipo = 'bar', rotulos, series, opcoes = {}, descricao = '' }) {
+export function grafico(id, { tipo = 'bar', rotulos = [], series, opcoes = {}, descricao = '' }) {
   configurarChart();
   const canvas = document.getElementById(id);
   if (!canvas || !window.Chart) return null;
@@ -383,6 +456,11 @@ export function grafico(id, { tipo = 'bar', rotulos, series, opcoes = {}, descri
       Object.assign(base, { hoverBackgroundColor: CORES.destaque, hoverBorderColor: CORES.destaque, borderSkipped: false });
     } else if (tipo === 'doughnut') {
       Object.assign(base, { borderColor: CORES.fundo, borderWidth: 3, hoverOffset: 10 });
+    } else if (tipo === 'scatter') {
+      Object.assign(base, {
+        pointRadius: 6, pointHoverRadius: 10, pointBorderColor: CORES.fundo, pointBorderWidth: 1.5,
+        pointHoverBackgroundColor: CORES.destaque,
+      });
     }
     return { ...base, ...(s.extra || {}) };
   });
@@ -427,6 +505,24 @@ export function grafico(id, { tipo = 'bar', rotulos, series, opcoes = {}, descri
       [val]: { beginAtZero: true, grid: { display: true }, border: { display: false }, ticks: { callback: (v) => num(v), maxTicksLimit: 6 } },
     },
   }, opcoes);
+  if (tipo === 'scatter') {
+    opc.interaction = { mode: 'nearest', intersect: true };
+    opc.scales.x = mesclar({ type: 'linear', grid: { display: true }, border: { display: false }, ticks: { callback: (v) => num(v) } }, opcoes.scales?.x || {});
+  }
+  // Linha que se desenha da esquerda para a direita, ponto a ponto.
+  if (tipo === 'line' && animacao) {
+    const pontos = Math.max(1, ...series.map((s) => s.dados.length));
+    const passo = 1300 / pontos;
+    const yAnterior = (c) => (c.index === 0
+      ? c.chart.scales.y.getPixelForValue(c.chart.scales.y.min)
+      : c.chart.getDatasetMeta(c.datasetIndex).data[c.index - 1].getProps(['y'], true).y);
+    opc.animations = {
+      x: { type: 'number', easing: 'linear', duration: passo, from: NaN,
+        delay: (c) => { if (c.type !== 'data' || c.xIniciou) return 0; c.xIniciou = true; return c.index * passo + c.datasetIndex * 200; } },
+      y: { type: 'number', easing: 'linear', duration: passo, from: yAnterior,
+        delay: (c) => { if (c.type !== 'data' || c.yIniciou) return 0; c.yIniciou = true; return c.index * passo + c.datasetIndex * 200; } },
+    };
+  }
   if (horizontal) {
     opc.plugins.tooltip = mesclar(opc.plugins.tooltip || {}, {
       callbacks: { label: (ctx) => `${ctx.dataset.label ? `${ctx.dataset.label}: ` : ''}${num(ctx.parsed.x)}` },

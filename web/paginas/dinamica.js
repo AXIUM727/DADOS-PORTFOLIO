@@ -9,6 +9,9 @@ const DIMENSOES = [
 const notaSaldo = (v, texto) => (v == null ? { nota: 'sem base de comparação' }
   : { nota: `${R.sinal(v)} ${texto}`, notaClasse: v < 0 ? 'negativo' : v > 0 ? 'positivo' : '' });
 
+// Cor por sinal: crescimento em branco, queda em laranja.
+const corSinal = (v) => (v < 0 ? R.CORES.destaque : R.CORES.tinta);
+
 export default {
   id: 'dinamica',
   modulo: 'portfolio',
@@ -27,8 +30,21 @@ export default {
         ${R.bloco({ id: 'd-lanc', titulo: 'Lançamentos por classificação', largura: 'terco',
           nota: 'SKUs com início no período. A classificação vem pronta da base.',
           conteudo: R.areaGrafico('g-d-lanc') })}
-        ${DIMENSOES.map(([id, nome]) => R.bloco({ id: `d-saldo-${id}`, titulo: `Saldo por ${nome.toLowerCase()}`,
-          nota: id === 'marca' ? 'Ativos no fim menos ativos no início do período.' : '' })).join('')}
+        ${R.bloco({ id: 'd-saldo-mes', titulo: 'Saldo de cada mês', largura: 'dois-tercos',
+          nota: 'Entradas menos saídas. Em laranja, os meses em que o portfólio encolheu.',
+          conteudo: R.areaGrafico('g-d-saldo-mes') })}
+        ${R.bloco({ id: 'd-renov', titulo: 'Taxa de renovação mensal', largura: 'terco',
+          nota: 'Entradas do mês ÷ SKUs ativos no mês anterior.',
+          conteudo: R.areaGrafico('g-d-renov') })}
+        ${R.bloco({ id: 'd-acum', titulo: 'Entradas e saídas acumuladas', largura: 'inteiro',
+          nota: 'A distância entre as duas linhas é o crescimento líquido acumulado no período.',
+          conteudo: R.areaGrafico('g-d-acum') })}
+        ${DIMENSOES.map(([id, nome]) => R.bloco({
+          id: `d-saldo-${id}`,
+          titulo: `Saldo por ${nome.toLowerCase()}`,
+          nota: id === 'marca' ? 'Ativos no fim menos ativos no início do período.' : '',
+          conteudo: R.areaGrafico(`g-d-saldo-${id}`, id === 'area' ? 'alto' : ''),
+        })).join('')}
         ${R.bloco({ id: 'd-serie', titulo: 'Mês a mês', largura: 'inteiro' })}
       </div>`;
   },
@@ -50,6 +66,9 @@ export default {
 
     const serie = d.serie;
     const rotulos = serie.map((m) => R.mesCurto(m.mes));
+    // O primeiro mês da base não tem mês anterior: entradas/saídas dele não contam.
+    const comBase = serie.map((m) => m.saldo_mes != null);
+
     R.grafico('g-d-ativos', {
       tipo: 'line',
       rotulos,
@@ -78,18 +97,61 @@ export default {
       descricao: lanc.map((l) => `${R.titulo(l.classificacao)}: ${R.num(l.skus)}`).join('; ') || 'Sem lançamentos no período',
     });
 
-    for (const [id] of DIMENSOES) {
-      const itens = d.saldo_por_dimensao?.[id] || [];
-      const max = Math.max(1, ...itens.map((x) => Math.abs(x.saldo)));
-      R.tabela(`d-saldo-${id}`, {
-        legenda: `Saldo por ${id}`,
-        linhas: itens,
-        porPagina: 12,
-        vazio: 'Sem SKUs no recorte.',
-        colunas: [
-          { rotulo: 'Valor', html: (l) => R.esc(R.titulo(l.valor)) },
-          { rotulo: 'Saldo', html: (l) => R.barra(Math.abs(l.saldo), max, `<span${l.saldo < 0 ? ' class="negativo"' : ''}>${R.sinal(l.saldo)}</span>`) },
-        ],
+    // Saldo de cada mês (barras para cima e para baixo)
+    const saldos = serie.map((m) => m.saldo_mes ?? 0);
+    R.grafico('g-d-saldo-mes', {
+      rotulos,
+      series: [{ rotulo: 'Saldo', dados: saldos, cor: saldos.map(corSinal) }],
+      opcoes: {
+        plugins: { tooltip: { callbacks: { label: (c) => ` Saldo: ${R.sinal(c.parsed.y)}` } } },
+        scales: { y: { beginAtZero: true, ticks: { callback: (v) => R.sinal(v) } } },
+      },
+      descricao: `Saldo mensal entre ${R.sinal(Math.min(...saldos))} e ${R.sinal(Math.max(...saldos))}`,
+    });
+
+    // Taxa de renovação mês a mês (entradas ÷ ativos do mês anterior)
+    const renov = serie.map((m, i) => (i > 0 && comBase[i] && serie[i - 1].ativos ? (m.entradas / serie[i - 1].ativos) * 100 : null));
+    R.grafico('g-d-renov', {
+      tipo: 'line',
+      rotulos,
+      series: [{ rotulo: 'Renovação', dados: renov, extra: { pointRadius: 2, spanGaps: true, tension: 0.15 } }],
+      opcoes: {
+        plugins: { tooltip: { callbacks: { label: (c) => ` ${R.dec(c.parsed.y, 2)}% de renovação` } } },
+        scales: { y: { beginAtZero: true, ticks: { callback: (v) => `${R.dec(v)}%` } } },
+      },
+      descricao: 'Taxa de renovação mensal',
+    });
+
+    // Acumulados: duas linhas que se afastam
+    let ent = 0;
+    let sai = 0;
+    const acEnt = serie.map((m, i) => (comBase[i] ? (ent += m.entradas) : 0));
+    const acSai = serie.map((m, i) => (comBase[i] ? (sai += m.saidas) : 0));
+    R.grafico('g-d-acum', {
+      tipo: 'line',
+      rotulos,
+      series: [
+        { rotulo: 'Entradas acumuladas', dados: acEnt },
+        { rotulo: 'Saídas acumuladas', dados: acSai, cor: R.CORES.tinta, extra: { borderDash: [6, 5], fill: false, backgroundColor: 'transparent' } },
+      ],
+      descricao: `Entradas acumuladas: ${R.num(ent)}; saídas acumuladas: ${R.num(sai)}`,
+    });
+
+    // Saldo por dimensão: barras horizontais divergentes
+    for (const [id, nome] of DIMENSOES) {
+      const itens = [...(d.saldo_por_dimensao?.[id] || [])].sort((a, b) => b.saldo - a.saldo);
+      R.grafico(`g-d-saldo-${id}`, {
+        rotulos: itens.map((x) => R.titulo(x.valor)),
+        series: [{ rotulo: 'Saldo', dados: itens.map((x) => x.saldo), cor: itens.map((x) => corSinal(x.saldo)) }],
+        opcoes: {
+          indexAxis: 'y',
+          scales: {
+            x: { grid: { display: true }, ticks: { callback: (v) => R.sinal(v) } },
+            y: { grid: { display: false }, ticks: { autoSkip: false } },
+          },
+          plugins: { tooltip: { callbacks: { label: (c) => ` Saldo: ${R.sinal(c.parsed.x)}` } } },
+        },
+        descricao: `Saldo por ${nome.toLowerCase()}: ${itens.map((x) => `${R.titulo(x.valor)} ${R.sinal(x.saldo)}`).join('; ')}`,
       });
     }
 
@@ -102,7 +164,7 @@ export default {
         { rotulo: 'Ativos', chave: 'ativos', tipo: 'num' },
         { rotulo: 'Entradas', chave: 'entradas', tipo: 'num' },
         { rotulo: 'Saídas', chave: 'saidas', tipo: 'num' },
-        { rotulo: 'Saldo no mês', tipo: 'num', html: (l) => R.sinal(l.saldo_mes) },
+        { rotulo: 'Saldo no mês', tipo: 'num', html: (l) => `<span${l.saldo_mes < 0 ? ' class="negativo"' : ''}>${R.sinal(l.saldo_mes)}</span>` },
         { rotulo: 'Saldo vs. ano anterior', tipo: 'num', html: (l) => R.sinal(l.saldo_ano) },
       ],
     });

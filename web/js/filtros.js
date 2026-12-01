@@ -105,12 +105,15 @@ export async function aplicarFiltros({ empilhar = false } = {}) {
 
   desenharRecorte();
   R.carregando(true);
+  // conteúdo já desenhado esmaece enquanto o novo recorte carrega
+  document.getElementById('corpo-pagina')?.classList.add('atualizando');
   const [opcoes, dados] = await Promise.allSettled([
     rpc(modulo.rpcOpcoes, parametros(modulo.filtros)),
     p.carregar(parametros(filtrosDaPagina(p)), estado),
   ]);
   R.carregando(false);
   if (minhaVersao !== versao) return; // chegou resposta de um estado antigo
+  document.getElementById('corpo-pagina')?.classList.remove('atualizando');
 
   const erroArea = document.getElementById('erro-pagina');
   if (opcoes.status === 'fulfilled') {
@@ -130,9 +133,11 @@ export async function aplicarFiltros({ empilhar = false } = {}) {
     }
     R.revelar(document.getElementById('corpo-pagina')); // blocos criados pelos dados (fichas, radar)
     R.animarNumeros(document.getElementById('corpo-pagina'));
+    R.faixa(document.getElementById('corpo-pagina'));
   } else {
     erroArea.innerHTML = R.avisoErro(dados.reason);
     document.getElementById('corpo-pagina').hidden = true;
+    R.faixa(document.createElement('div'));
   }
   if (opcoes.status === 'rejected' && dados.status === 'fulfilled') {
     erroArea.innerHTML = R.avisoErro(opcoes.reason);
@@ -172,16 +177,16 @@ export function mudarPagina(id, extras = {}) {
   const destino = paginaPorId(id) ? id : PAGINA_INICIAL;
   estado.pagina = destino;
   estado.extras = { ...(paginaPorId(destino).extras || {}), ...extras };
-  aoMontarPagina({ focar: true });
-  aplicarFiltros({ empilhar: true });
+  // A estrutura nova precisa existir antes de os dados chegarem
+  // (com View Transitions a montagem acontece de forma assíncrona).
+  Promise.resolve(aoMontarPagina({ focar: true })).then(() => aplicarFiltros({ empilhar: true }));
 }
 
 window.addEventListener('popstate', () => {
   const antes = estado.pagina;
   lerDoHash();
-  if (estado.pagina !== antes) aoMontarPagina({ focar: true });
-  else montarBarra();
-  aplicarFiltros();
+  const montagem = estado.pagina !== antes ? aoMontarPagina({ focar: true }) : (montarBarra(), null);
+  Promise.resolve(montagem).then(() => aplicarFiltros());
 });
 
 // ─── Barra de filtros ──────────────────────────────────────────────────
