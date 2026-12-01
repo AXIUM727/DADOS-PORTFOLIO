@@ -66,10 +66,17 @@ declare
 begin
   perform resumo.exigir_acesso();
   with f as (
-    select x.cod_sku, x.cod_curso_mestre, x.cod_unidade, x.cod_polo, x.marca, x.forma_entrega,
-           x.area_conhecimento, x.grau
+    select x.cod_sku, x.cod_curso_mestre, x.curso, x.cod_unidade, x.cod_polo, x.marca, x.forma_entrega,
+           x.area_conhecimento, x.grau, x.regiao
     from resumo.sku_filtrado(p_marca, p_forma_entrega, p_regiao, p_unidade, p_tipologia, p_tipo_operacao, p_area, p_grau) x
     where x.ativo
+  ),
+  top_cursos as (
+    select f.cod_curso_mestre, min(f.curso) as curso, count(*) as skus,
+           count(distinct f.cod_unidade) as unidades, count(distinct f.forma_entrega) as formas
+    from f group by f.cod_curso_mestre
+    order by count(*) desc, min(f.curso)
+    limit 15
   ),
   dim as (
     select 'marca' as dimensao, f.marca as valor, count(*) as skus, count(distinct f.cod_curso_mestre) as cursos from f group by f.marca
@@ -79,6 +86,8 @@ begin
     select 'area', f.area_conhecimento, count(*), count(distinct f.cod_curso_mestre) from f group by f.area_conhecimento
     union all
     select 'grau', f.grau, count(*), count(distinct f.cod_curso_mestre) from f group by f.grau
+    union all
+    select 'regiao', f.regiao, count(*), count(distinct f.cod_curso_mestre) from f group by f.regiao
   )
   select jsonb_build_object(
     'kpis', (select jsonb_build_object(
@@ -94,7 +103,9 @@ begin
                jsonb_agg(jsonb_build_object('valor', dim.valor, 'skus', dim.skus, 'cursos', dim.cursos,
                  'skus_por_curso', round(dim.skus::numeric / nullif(dim.cursos, 0), 2))
                  order by dim.skus desc) as itens
-        from dim group by dim.dimensao) d)
+        from dim group by dim.dimensao) d),
+    'top_cursos', (select coalesce(jsonb_agg(jsonb_build_object('cod', t.cod_curso_mestre, 'curso', t.curso,
+        'skus', t.skus, 'unidades', t.unidades, 'formas', t.formas) order by t.skus desc, t.curso), '[]') from top_cursos t)
   ) into v;
   return v;
 end;

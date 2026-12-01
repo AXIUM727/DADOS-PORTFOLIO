@@ -128,6 +128,7 @@ export async function aplicarFiltros({ empilhar = false } = {}) {
       console.error(e);
       erroArea.innerHTML = R.avisoErro({ titulo: 'Não foi possível desenhar esta página.', detalhe: e.message });
     }
+    R.revelar(document.getElementById('corpo-pagina')); // blocos criados pelos dados (fichas, radar)
     R.animarNumeros(document.getElementById('corpo-pagina'));
   } else {
     erroArea.innerHTML = R.avisoErro(dados.reason);

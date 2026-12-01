@@ -53,8 +53,8 @@ export default {
     R.grafico('g-d-ativos', {
       tipo: 'line',
       rotulos,
-      series: [{ rotulo: 'SKUs ativos', dados: serie.map((m) => m.ativos), extra: { fill: false, tension: 0.25, pointRadius: 3 } }],
-      opcoes: { scales: { y: { beginAtZero: false } } },
+      series: [{ rotulo: 'SKUs ativos', dados: serie.map((m) => m.ativos), extra: { pointRadius: 3 } }],
+      opcoes: { scales: { y: { beginAtZero: false, grace: '8%' } } },
       descricao: `SKUs ativos de ${rotulos[0]} a ${rotulos.at(-1)}: de ${R.num(serie[0]?.ativos)} para ${R.num(serie.at(-1)?.ativos)}`,
     });
     R.grafico('g-d-mov', {
@@ -73,7 +73,7 @@ export default {
     R.grafico('g-d-lanc', {
       tipo: 'doughnut',
       rotulos: lanc.map((l) => R.titulo(l.classificacao)),
-      series: [{ rotulo: 'SKUs', dados: lanc.map((l) => l.skus), cor: R.SERIE.slice(0, lanc.length), extra: { borderColor: '#fff', borderWidth: 2 } }],
+      series: [{ rotulo: 'SKUs', dados: lanc.map((l) => l.skus), cor: [R.CORES.destaque, R.CORES.tinta, R.CORES.cinza, R.CORES.cinzaClaro].slice(0, lanc.length) }],
       opcoes: { cutout: '62%', plugins: { legend: { display: true, position: 'bottom' } } },
       descricao: lanc.map((l) => `${R.titulo(l.classificacao)}: ${R.num(l.skus)}`).join('; ') || 'Sem lançamentos no período',
     });

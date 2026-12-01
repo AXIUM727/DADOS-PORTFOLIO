@@ -15,6 +15,9 @@ export default {
     return `
       <div id="cb-kpis">${R.kpisCarregando(5)}</div>
       <div class="grade">
+        ${R.bloco({ id: 'cb-ranking', titulo: 'Ranking de cobertura', largura: 'dois-tercos',
+          nota: 'Em laranja, as unidades abaixo da cobertura média.', conteudo: R.areaGrafico('g-cb-ranking', 'alto') })}
+        ${R.bloco({ id: 'cb-base-g', titulo: 'Base × nichados', largura: 'terco', conteudo: R.areaGrafico('g-cb-base', 'alto') })}
         ${R.bloco({ id: 'cb-unidades', titulo: 'Índice de cobertura por unidade', largura: 'inteiro',
           nota: 'Cursos da unidade ÷ cursos ativos da marca no mesmo recorte (o filtro de unidade não reduz o portfólio da marca). Clique em "ver" para listar os cursos ausentes.' })}
         ${R.bloco({ id: 'cb-ausentes', titulo: 'Cursos ausentes', largura: 'inteiro' })}
@@ -42,6 +45,31 @@ export default {
       { rotulo: 'Cursos nichados', valor: d.base_vs_nichado.length - base },
       { rotulo: 'Com uma só forma', valor: d.cursos_uma_forma.length, nota: 'cursos' },
     ]));
+
+    R.grafico('g-cb-ranking', {
+      rotulos: un.map((u) => curtoUnidade(u.unidade, u.marca) + (u.marca === 'WYDEN' ? ' (W)' : '')),
+      series: [{
+        rotulo: 'Cobertura',
+        dados: un.map((u) => Number(u.indice) * 100),
+        cor: un.map((u) => (Number(u.indice) < media ? R.CORES.destaque : R.CORES.tinta)),
+      }],
+      opcoes: {
+        indexAxis: 'y',
+        scales: {
+          x: { max: 100, grid: { display: true }, ticks: { callback: (v) => `${v}%` } },
+          y: { grid: { display: false }, ticks: { autoSkip: false, font: { size: 11 } } },
+        },
+        plugins: { tooltip: { callbacks: { label: (c) => ` ${R.pct(c.parsed.x / 100)} · ${R.num(un[c.dataIndex].cursos)} de ${R.num(un[c.dataIndex].cursos_marca)} cursos` } } },
+      },
+      descricao: `Cobertura por unidade, de ${R.pct(un[0]?.indice)} a ${R.pct(un.at(-1)?.indice)}; média ${R.pct(media)}`,
+    });
+    R.grafico('g-cb-base', {
+      tipo: 'doughnut',
+      rotulos: ['Base', 'Nichados'],
+      series: [{ rotulo: 'Cursos', dados: [base, d.base_vs_nichado.length - base], cor: [R.CORES.destaque, R.CORES.cinzaClaro] }],
+      opcoes: { cutout: '70%', plugins: { legend: { display: true, position: 'bottom' } } },
+      descricao: `${R.num(base)} cursos base e ${R.num(d.base_vs_nichado.length - base)} nichados`,
+    });
 
     const nomes = new Map(un.map((u) => [u.cod_unidade, u]));
     R.tabela('cb-unidades', {

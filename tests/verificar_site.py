@@ -8,9 +8,7 @@ Faz o login pelo link mágico simulado, visita todas as páginas em desktop
 erro na tela ou rolagem horizontal da página.
 """
 
-import json
 import sys
-import urllib.request
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -32,10 +30,7 @@ def entrar(pagina, email="pessoa.portfolio@exemplo.com.br"):
     pagina.goto(BASE + "/")
     pagina.fill("#email", email)
     pagina.click("#form-entrada button")
-    pagina.wait_for_selector("#aviso-entrada .aviso")
-    with urllib.request.urlopen(BASE + "/__dev/ultimo-link") as r:
-        link = json.load(r)["link"]
-    pagina.goto(link)
+    # ambiente local: o site abre o link mágico simulado sozinho
     pagina.wait_for_selector(".topo", timeout=15000)
 
 
@@ -45,6 +40,20 @@ def esperar_pagina(pagina):
         timeout=20000,
     )
     pagina.wait_for_timeout(800)  # animações de gráfico e números
+
+
+def rolar_ate_o_fim(pagina):
+    """Os blocos surgem ao entrar na tela: rola a página toda antes do screenshot."""
+    altura = pagina.evaluate("document.documentElement.scrollHeight")
+    y = 0
+    while y < altura:
+        y += 600
+        pagina.evaluate(f"window.scrollTo(0, {y})")
+        pagina.wait_for_timeout(120)
+        altura = pagina.evaluate("document.documentElement.scrollHeight")
+    pagina.wait_for_timeout(1400)
+    pagina.evaluate("window.scrollTo(0, 0)")
+    pagina.wait_for_timeout(300)
 
 
 def checar(pagina, nome):
@@ -83,6 +92,8 @@ with sync_playwright() as p:
             pagina.reload()
             pagina.wait_for_selector(".topo")
             esperar_pagina(pagina)
+            if rotulo == "desktop":
+                rolar_ate_o_fim(pagina)
             checar(pagina, f"[{rotulo}] {id_}")
             pagina.screenshot(path=str(SAIDA / f"{i:02d}-{id_}-{rotulo}.png"), full_page=rotulo == "desktop")
         ctx.close()
@@ -121,10 +132,7 @@ with sync_playwright() as p:
     pagina.goto(BASE + "/")
     pagina.fill("#email", "intruso@exemplo.com")
     pagina.click("#form-entrada button")
-    pagina.wait_for_selector("#aviso-entrada .aviso")
-    with urllib.request.urlopen(BASE + "/__dev/ultimo-link") as r:
-        pagina.goto(json.load(r)["link"])
-    pagina.wait_for_selector("text=não liberado", timeout=10000)
+    pagina.wait_for_selector("text=não liberado", timeout=15000)
     pagina.screenshot(path=str(SAIDA / "92-sem-acesso.png"))
     ctx.close()
     navegador.close()

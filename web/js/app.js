@@ -16,7 +16,7 @@ function telaEntrada({ mensagem = '', erro = false, email = '' } = {}) {
     <div class="entrada entra">
       <div class="entrada__marca"><span class="rotulo">YDUQS · Portfólio</span><span class="rotulo">Acesso restrito</span></div>
       <main class="entrada__corpo" id="conteudo">
-        <h1 class="entrada__titulo">Portfólio<br><em>em consulta.</em></h1>
+        <h1 class="entrada__titulo">Portfólio<br><em>em consulta<span class="ponto">.</span></em></h1>
         <p class="entrada__texto">O que existe, onde existe e o que vai ser lançado: portfólio de cursos e calendário de GTM num só lugar.</p>
         <form class="entrada__form" id="form-entrada" novalidate>
           <label class="rotulo" for="email">E-mail corporativo</label>
@@ -74,7 +74,7 @@ function telaSemAcesso(email) {
     <div class="entrada entra">
       <div class="entrada__marca"><span class="rotulo">YDUQS · Portfólio</span><span class="rotulo">Acesso restrito</span></div>
       <main class="entrada__corpo" id="conteudo">
-        <h1 class="entrada__titulo">Acesso<br><em>não liberado.</em></h1>
+        <h1 class="entrada__titulo">Acesso<br><em>não liberado<span class="ponto">.</span></em></h1>
         <p class="entrada__texto">Você entrou como <strong>${R.esc(email)}</strong>, mas este e-mail não está na lista de acesso (ou está inativo). Peça ao time de Portfólio para liberar.</p>
         <button class="botao botao--fantasma" type="button" id="sair">Sair e usar outro e-mail</button>
       </main>
@@ -160,6 +160,7 @@ function montarPagina({ focar = false } = {}) {
       <div id="corpo-pagina">${p.montar(estado)}</div>
     </div>`;
   R.liberarGraficos();
+  R.revelar(main);
   if (focar) {
     window.scrollTo({ top: 0, behavior: 'instant' });
     document.getElementById('titulo-pagina')?.focus({ preventScroll: true });
@@ -169,7 +170,7 @@ function montarPagina({ focar = false } = {}) {
 // ─── Início ────────────────────────────────────────────────────────────
 async function iniciar() {
   if (!D.configurado()) {
-    telaMensagem('Configuração<br><em>pendente.</em>', {
+    telaMensagem('Configuração<br><em>pendente<span class="ponto">.</span></em>', {
       titulo: 'O site ainda não foi ligado ao banco.',
       detalhe: 'Preencha web/js/config.js com a URL do projeto e a chave anon do Supabase.',
     });

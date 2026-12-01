@@ -1,21 +1,33 @@
 import { rpc } from '../js/dados.js';
 import * as R from '../js/render.js';
 
+const eixoHorizontal = {
+  indexAxis: 'y',
+  scales: {
+    x: { grid: { display: true }, border: { display: false }, ticks: { callback: (v) => R.num(v) } },
+    y: { grid: { display: false }, border: { color: R.CORES.cinzaClaro } },
+  },
+};
+
 export default {
   id: 'composicao',
   modulo: 'portfolio',
   titulo: 'Composição',
-  descricao: 'Quantos cursos e SKUs existem hoje e como se distribuem por marca, forma de entrega, área do conhecimento e grau.',
+  descricao: 'Quantos cursos e SKUs existem hoje e como se distribuem por marca, forma de entrega, região, área do conhecimento e grau.',
 
   montar() {
     return `
       <div id="c-kpis">${R.kpisCarregando(5)}</div>
       <div id="c-vazio"></div>
       <div class="grade" id="c-grade">
-        ${R.bloco({ id: 'c-marca', titulo: 'Por marca', conteudo: R.areaGrafico('g-c-marca') })}
-        ${R.bloco({ id: 'c-forma', titulo: 'Por forma de entrega', conteudo: R.areaGrafico('g-c-forma') })}
-        ${R.bloco({ id: 'c-area', titulo: 'Por área do conhecimento', largura: 'dois-tercos', conteudo: R.areaGrafico('g-c-area', 'alto') })}
+        ${R.bloco({ id: 'c-marca', titulo: 'Por marca', largura: 'terco', conteudo: R.areaGrafico('g-c-marca') })}
+        ${R.bloco({ id: 'c-forma', titulo: 'SKUs por forma de entrega', largura: 'terco', conteudo: R.areaGrafico('g-c-forma') })}
+        ${R.bloco({ id: 'c-regiao', titulo: 'Por região', largura: 'terco', conteudo: R.areaGrafico('g-c-regiao') })}
+        ${R.bloco({ id: 'c-top', titulo: 'Cursos com mais SKUs', largura: 'dois-tercos',
+          nota: 'Os 15 cursos mais presentes: quanto maior a barra, em mais unidades e formas de entrega o curso está.',
+          conteudo: R.areaGrafico('g-c-top', 'alto') })}
         ${R.bloco({ id: 'c-grau', titulo: 'Por grau', largura: 'terco', conteudo: R.areaGrafico('g-c-grau', 'alto') })}
+        ${R.bloco({ id: 'c-area', titulo: 'Por área do conhecimento', largura: 'inteiro', conteudo: R.areaGrafico('g-c-area', 'alto') })}
         ${R.bloco({ id: 'c-tabela', titulo: 'Largura × profundidade por área', largura: 'inteiro',
           nota: 'Largura é o número de cursos distintos; profundidade é a média de SKUs por curso (quantas unidades e formas de entrega cada curso alcança).' })}
       </div>`;
@@ -44,19 +56,45 @@ export default {
         { rotulo: 'SKUs', dados: itens.map((x) => x.skus) },
         { rotulo: 'Cursos', dados: itens.map((x) => x.cursos) },
       ],
-      opcoes: horizontal ? {
-        indexAxis: 'y',
-        scales: {
-          x: { grid: { display: true }, border: { display: false }, ticks: { callback: (v) => R.num(v) } },
-          y: { grid: { display: false }, border: { color: R.CORES.tinta } },
-        },
-      } : {},
+      opcoes: horizontal ? eixoHorizontal : {},
       descricao: itens.map((x) => `${R.titulo(x.valor)}: ${R.num(x.skus)} SKUs, ${R.num(x.cursos)} cursos`).join('; '),
     });
     barrasDuplas('g-c-marca', dim.marca || []);
-    barrasDuplas('g-c-forma', dim.forma_entrega || []);
+    barrasDuplas('g-c-regiao', dim.regiao || []);
     barrasDuplas('g-c-area', dim.area || [], true);
     barrasDuplas('g-c-grau', dim.grau || []);
+
+    // Rosca: participação de cada forma de entrega nos SKUs
+    const formas = dim.forma_entrega || [];
+    R.grafico('g-c-forma', {
+      tipo: 'doughnut',
+      rotulos: formas.map((x) => R.titulo(x.valor)),
+      series: [{ rotulo: 'SKUs', dados: formas.map((x) => x.skus), cor: [R.CORES.destaque, R.CORES.tinta, R.CORES.cinza, R.CORES.cinzaClaro] }],
+      opcoes: {
+        cutout: '64%',
+        plugins: {
+          legend: { display: true, position: 'bottom' },
+          tooltip: { callbacks: { label: (c) => ` ${c.label}: ${R.num(c.parsed)} SKUs (${R.pct(c.parsed / k.skus)})` } },
+        },
+      },
+      descricao: formas.map((x) => `${R.titulo(x.valor)}: ${R.pct(x.skus / k.skus)}`).join('; '),
+    });
+
+    // Ranking dos cursos mais presentes; o primeiro em laranja
+    const top = d.top_cursos || [];
+    R.grafico('g-c-top', {
+      rotulos: top.map((c) => R.titulo(c.curso)),
+      series: [{
+        rotulo: 'SKUs',
+        dados: top.map((c) => c.skus),
+        cor: top.map((_, i) => (i === 0 ? R.CORES.destaque : R.CORES.tinta)),
+      }],
+      opcoes: {
+        ...eixoHorizontal,
+        plugins: { tooltip: { callbacks: { afterLabel: (c) => `${R.num(top[c.dataIndex].unidades)} unidades · ${top[c.dataIndex].formas} formas` } } },
+      },
+      descricao: top.slice(0, 5).map((c) => `${R.titulo(c.curso)}: ${R.num(c.skus)} SKUs`).join('; '),
+    });
 
     const areas = dim.area || [];
     const maxSpc = Math.max(...areas.map((a) => a.skus_por_curso || 0));
@@ -68,7 +106,7 @@ export default {
         { rotulo: 'Cursos', chave: 'cursos', tipo: 'num' },
         { rotulo: 'SKUs', chave: 'skus', tipo: 'num' },
         { rotulo: 'Participação nos SKUs', html: (l) => R.barra(l.skus, k.skus, R.pct(l.skus / k.skus)) },
-        { rotulo: 'SKUs por curso', html: (l) => R.barra(l.skus_por_curso, maxSpc, R.dec(l.skus_por_curso, 2)) },
+        { rotulo: 'SKUs por curso', html: (l) => R.barra(l.skus_por_curso, maxSpc, R.dec(l.skus_por_curso, 2), l.skus_por_curso === maxSpc) },
       ],
     });
   },

@@ -115,23 +115,63 @@ function formatar(v, formato = 'num') {
   return num(v);
 }
 
-// Contagem animada dos KPIs (desligada com prefers-reduced-motion).
+// Contagem animada dos KPIs: conta do último valor mostrado até o novo
+// (ao mudar um filtro o número "corre" até o resultado). Desligada com
+// prefers-reduced-motion.
+const ultimosValores = new Map(); // "página|rótulo" -> número
 export function animarNumeros(raiz) {
-  if (reduzMovimento.matches) return;
-  raiz.querySelectorAll('.kpi__valor[data-valor]').forEach((el) => {
+  const pagina = location.hash.split('?')[0];
+  raiz.querySelectorAll('.kpi').forEach((kpi) => {
+    const el = kpi.querySelector('.kpi__valor[data-valor]');
+    if (!el || el.dataset.valor === '') return;
     const alvo = Number(el.dataset.valor);
+    if (!Number.isFinite(alvo)) return;
+    const chave = `${pagina}|${kpi.querySelector('.rotulo')?.textContent}`;
+    const de = ultimosValores.has(chave) ? ultimosValores.get(chave) : 0;
+    ultimosValores.set(chave, alvo);
+    if (reduzMovimento.matches || de === alvo) return;
     const formato = el.dataset.formato;
-    if (!Number.isFinite(alvo) || alvo === 0 || formato === 'pct' || formato === 'sinal') return;
+    const inteiro = formato === 'num' || formato === 'sinal';
     const sufixo = el.querySelector('small')?.outerHTML ?? '';
     const inicio = performance.now();
-    const duracao = 700;
+    const duracao = 1100;
     const passo = (t) => {
       const p = Math.min((t - inicio) / duracao, 1);
-      const e = 1 - Math.pow(1 - p, 3);
-      el.innerHTML = formatar(formato === 'num' ? Math.round(alvo * e) : alvo * e, formato) + sufixo;
+      const e = 1 - Math.pow(1 - p, 4);
+      const v = de + (alvo - de) * e;
+      el.innerHTML = formatar(inteiro ? Math.round(v) : v, formato) + sufixo;
       if (p < 1) requestAnimationFrame(passo);
     };
     requestAnimationFrame(passo);
+  });
+}
+
+// ─── Blocos que surgem ao rolar ────────────────────────────────────────
+// Só esconde (.revelar) quando o JS está rodando e o movimento é permitido,
+// e mostra (.visivel) quando o bloco entra na tela.
+const pendentes = new Map(); // id do canvas -> função que cria o gráfico
+const observador = 'IntersectionObserver' in window ? new IntersectionObserver((entradas) => {
+  for (const ent of entradas) {
+    if (!ent.isIntersecting) continue;
+    ent.target.classList.add('visivel');
+    observador.unobserve(ent.target);
+    ent.target.querySelectorAll('canvas').forEach((c) => {
+      const criar = pendentes.get(c.id);
+      if (criar) {
+        pendentes.delete(c.id);
+        criar();
+      }
+    });
+    ent.target.querySelectorAll('[data-largura]').forEach(encher);
+  }
+}, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 }) : null;
+
+export function revelar(raiz) {
+  if (reduzMovimento.matches || !observador) return;
+  raiz.querySelectorAll('.bloco:not(.revelar), .radar__mes:not(.revelar)').forEach((el, i) => {
+    el.classList.add('revelar');
+    el.style.transitionDelay = `${Math.min(i, 6) * 60}ms`;
+    observador.observe(el);
   });
 }
 
@@ -211,13 +251,22 @@ export function esquecerTabelas() {
 
 // Barra proporcional dentro de célula. A largura é aplicada via CSSOM
 // (el.style), que a CSP permite, em vez de atributo style="" no HTML.
-export const barra = (valor, maximo, texto) => {
+// destaque = true pinta a barra de laranja (ex.: o maior valor da coluna)
+export const barra = (valor, maximo, texto, destaque = false) => {
   const p = maximo > 0 ? Math.max(0, Math.min(1, valor / maximo)) : 0;
-  return `<span class="barra"><span class="barra__trilho"><span class="barra__valor" data-largura="${(p * 100).toFixed(1)}"></span></span><span>${texto}</span></span>`;
+  return `<span class="barra"><span class="barra__trilho"><span class="barra__valor${destaque ? ' cheia' : ''}" data-largura="${(p * 100).toFixed(1)}"></span></span><span>${texto}</span></span>`;
 };
-export function aplicarLarguras(raiz) {
-  raiz.querySelectorAll('[data-largura]').forEach((el) => {
+// A barra começa vazia (CSS) e se enche quando o bloco está visível.
+function encher(el) {
+  requestAnimationFrame(() => requestAnimationFrame(() => {
     el.style.width = `${el.dataset.largura}%`;
+  }));
+}
+export function aplicarLarguras(raiz) {
+  const escondido = raiz.closest('.revelar:not(.visivel)');
+  raiz.querySelectorAll('[data-largura]').forEach((el) => {
+    if (reduzMovimento.matches) el.style.width = `${el.dataset.largura}%`;
+    else if (!escondido) encher(el);
   });
 }
 
@@ -237,15 +286,30 @@ export const vazio = (titulo_, texto = '') =>
   `<div class="vazio"><strong>${esc(titulo_)}</strong>${esc(texto)}</div>`;
 
 // ─── Gráficos (Chart.js) ───────────────────────────────────────────────
+// Tema escuro: barras brancas, segunda série em cinza, laranja como destaque.
 export const CORES = {
-  tinta: '#0b0b0b',
-  cinza: '#9a9a95',
-  cinzaClaro: '#cdcdc8',
-  linha: '#e7e7e4',
-  texto: '#5f5f5a',
-  destaque: '#d9381e',
+  tinta: '#f4f4f1',
+  cinza: '#6e6e6a',
+  cinzaClaro: '#3d3d3b',
+  linha: '#232323',
+  texto: '#a5a5a0',
+  destaque: '#ff5a1f',
+  fundo: '#0a0a0a',
 };
-export const SERIE = [CORES.tinta, CORES.cinza, CORES.cinzaClaro, '#55554f', '#dededa'];
+export const SERIE = [CORES.tinta, CORES.destaque, CORES.cinza, '#b9b9b3', CORES.cinzaClaro];
+
+// Preenchimento em degradê laranja embaixo de linhas (precisa da área do gráfico).
+export function degrade(cor = '255, 90, 31', forca = 0.38) {
+  return (ctx) => {
+    const { chart } = ctx;
+    const area = chart.chartArea;
+    if (!area) return 'transparent';
+    const g = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+    g.addColorStop(0, `rgba(${cor}, ${forca})`);
+    g.addColorStop(1, `rgba(${cor}, 0)`);
+    return g;
+  };
+}
 
 let chartConfigurado = false;
 function configurarChart() {
@@ -256,7 +320,11 @@ function configurarChart() {
   C.defaults.color = CORES.texto;
   C.defaults.borderColor = CORES.linha;
   C.defaults.maintainAspectRatio = false;
-  C.defaults.animation.duration = reduzMovimento.matches ? 0 : 450;
+  C.defaults.animation.duration = reduzMovimento.matches ? 0 : 900;
+  C.defaults.animation.easing = 'easeOutQuart';
+  C.defaults.plugins.tooltip.titleColor = CORES.fundo;
+  C.defaults.plugins.tooltip.bodyColor = CORES.fundo;
+  C.defaults.plugins.tooltip.titleFont = { weight: '600' };
   C.defaults.plugins.legend.labels.boxWidth = 10;
   C.defaults.plugins.legend.labels.boxHeight = 10;
   C.defaults.plugins.legend.align = 'start';
@@ -287,14 +355,37 @@ export function grafico(id, { tipo = 'bar', rotulos, series, opcoes = {}, descri
   const canvas = document.getElementById(id);
   if (!canvas || !window.Chart) return null;
   canvas.setAttribute('aria-label', descricao);
+  // Bloco ainda fora da tela: o gráfico nasce (e anima) quando aparecer.
+  const bloco = canvas.closest('.revelar');
+  if (bloco && !bloco.classList.contains('visivel') && !graficos.has(id)) {
+    pendentes.set(id, () => grafico(id, { tipo, rotulos, series, opcoes, descricao }));
+    return null;
+  }
 
-  const datasets = series.map((s, i) => ({
-    label: s.rotulo,
-    data: s.dados,
-    backgroundColor: s.cor ?? SERIE[i % SERIE.length],
-    borderColor: s.cor ?? SERIE[i % SERIE.length],
-    ...(s.extra || {}),
-  }));
+  const datasets = series.map((s, i) => {
+    const cor = s.cor ?? SERIE[i % SERIE.length];
+    const base = { label: s.rotulo, data: s.dados, backgroundColor: cor, borderColor: cor };
+    if (tipo === 'line') {
+      // linha laranja com brilho em degradê embaixo
+      Object.assign(base, {
+        borderColor: s.cor ?? (i === 0 ? CORES.destaque : SERIE[i % SERIE.length]),
+        backgroundColor: degrade(),
+        fill: i === 0,
+        tension: 0.35,
+        pointRadius: 0,
+        pointHoverRadius: 6,
+        pointBackgroundColor: CORES.destaque,
+        pointBorderColor: CORES.fundo,
+        pointBorderWidth: 2,
+        borderWidth: 2.5,
+      });
+    } else if (tipo === 'bar') {
+      Object.assign(base, { hoverBackgroundColor: CORES.destaque, hoverBorderColor: CORES.destaque, borderSkipped: false });
+    } else if (tipo === 'doughnut') {
+      Object.assign(base, { borderColor: CORES.fundo, borderWidth: 3, hoverOffset: 10 });
+    }
+    return { ...base, ...(s.extra || {}) };
+  });
 
   const existente = graficos.get(id);
   if (existente && existente.canvas === canvas) {
@@ -313,12 +404,26 @@ export function grafico(id, { tipo = 'bar', rotulos, series, opcoes = {}, descri
   const horizontal = opcoes.indexAxis === 'y';
   const cat = horizontal ? 'y' : 'x';
   const val = horizontal ? 'x' : 'y';
+  // Primeira aparição: barras/pontos entram um a um (cascata). Nas
+  // atualizações de filtro o Chart.js só anima de um valor para o outro.
+  let jaDesenhou = false;
+  const animacao = reduzMovimento.matches ? false : {
+    duration: 900,
+    easing: 'easeOutQuart',
+    delay: (c) => (c.type === 'data' && c.mode === 'default' && !jaDesenhou
+      ? c.dataIndex * (tipo === 'line' ? 45 : 60) + c.datasetIndex * 140 : 0),
+    onComplete: () => { jaDesenhou = true; },
+  };
   const opc = mesclar({
     responsive: true,
+    animation: animacao,
+    ...(tipo === 'doughnut' ? { animation: animacao && { ...animacao, animateRotate: true, animateScale: true } } : {}),
     interaction: { mode: 'index', intersect: false, axis: cat },
     plugins: { legend: { display: series.length > 1 } },
     scales: tipo === 'doughnut' ? {} : {
-      [cat]: { grid: { display: false }, border: { color: CORES.tinta }, ticks: { autoSkipPadding: 8 } },
+      // poucas categorias: mostrar todas, sem inclinar o texto
+      [cat]: { grid: { display: false }, border: { color: CORES.cinzaClaro },
+        ticks: rotulos.length <= 8 ? { autoSkip: false, maxRotation: 0 } : { autoSkipPadding: 8 } },
       [val]: { beginAtZero: true, grid: { display: true }, border: { display: false }, ticks: { callback: (v) => num(v), maxTicksLimit: 6 } },
     },
   }, opcoes);
@@ -345,6 +450,7 @@ function mesclar(base, extra) {
 
 // Ao trocar de página os canvas saem do DOM: libera os gráficos órfãos.
 export function liberarGraficos() {
+  pendentes.clear();
   for (const [id, chart] of graficos) {
     if (!chart.canvas?.isConnected) {
       chart.destroy();
