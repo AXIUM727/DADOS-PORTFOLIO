@@ -16,7 +16,7 @@ export default {
       <div id="cb-kpis">${R.kpisCarregando(5)}</div>
       <div class="grade">
         ${R.bloco({ id: 'cb-ranking', titulo: 'Ranking de cobertura', largura: 'dois-tercos',
-          nota: 'Em laranja, as unidades abaixo da cobertura média.', conteudo: R.areaGrafico('g-cb-ranking', 'alto') })}
+          nota: 'Em azul, as unidades abaixo da cobertura média.', conteudo: R.areaGrafico('g-cb-ranking', 'alto') })}
         ${R.bloco({ id: 'cb-base-g', titulo: 'Base × nichados', largura: 'terco', conteudo: R.areaGrafico('g-cb-base', 'alto') })}
         ${R.bloco({ id: 'cb-unidades', titulo: 'Índice de cobertura por unidade', largura: 'inteiro',
           nota: 'Cursos da unidade ÷ cursos ativos da marca no mesmo recorte (o filtro de unidade não reduz o portfólio da marca). Clique em "ver" para listar os cursos ausentes.' })}

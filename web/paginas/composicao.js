@@ -80,7 +80,7 @@ export default {
       descricao: formas.map((x) => `${R.titulo(x.valor)}: ${R.pct(x.skus / k.skus)}`).join('; '),
     });
 
-    // Ranking dos cursos mais presentes; o primeiro em laranja
+    // Ranking dos cursos mais presentes; o primeiro em azul
     const top = d.top_cursos || [];
     R.grafico('g-c-top', {
       rotulos: top.map((c) => R.titulo(c.curso)),

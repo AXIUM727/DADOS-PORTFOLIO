@@ -9,7 +9,7 @@ const DIMENSOES = [
 const notaSaldo = (v, texto) => (v == null ? { nota: 'sem base de comparação' }
   : { nota: `${R.sinal(v)} ${texto}`, notaClasse: v < 0 ? 'negativo' : v > 0 ? 'positivo' : '' });
 
-// Cor por sinal: crescimento em branco, queda em laranja.
+// Cor por sinal: crescimento em branco, queda em azul.
 const corSinal = (v) => (v < 0 ? R.CORES.destaque : R.CORES.tinta);
 
 export default {
@@ -31,7 +31,7 @@ export default {
           nota: 'SKUs com início no período. A classificação vem pronta da base.',
           conteudo: R.areaGrafico('g-d-lanc') })}
         ${R.bloco({ id: 'd-saldo-mes', titulo: 'Saldo de cada mês', largura: 'dois-tercos',
-          nota: 'Entradas menos saídas. Em laranja, os meses em que o portfólio encolheu.',
+          nota: 'Entradas menos saídas. Em azul, os meses em que o portfólio encolheu.',
           conteudo: R.areaGrafico('g-d-saldo-mes') })}
         ${R.bloco({ id: 'd-renov', titulo: 'Taxa de renovação mensal', largura: 'terco',
           nota: 'Entradas do mês ÷ SKUs ativos no mês anterior.',

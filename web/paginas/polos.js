@@ -10,8 +10,8 @@ const colunasGrupo = (chave, nome) => [
   { rotulo: 'Cobertura média', html: (l) => R.barra(l.cobertura_media, 1, R.pct(l.cobertura_media)) },
 ];
 
-// Uma cor por tipologia (a primeira em laranja), estável entre atualizações.
-const CORES_TIPOLOGIA = [R.CORES.destaque, R.CORES.tinta, '#8f8f8a', '#c9c9c3', '#55554f'];
+// Uma cor por tipologia (a primeira em azul), estável entre atualizações.
+const CORES_TIPOLOGIA = [R.CORES.destaque, R.CORES.tinta, '#a9cbff', R.CORES.cinza, R.CORES.cinzaClaro];
 const horizontal = {
   indexAxis: 'y',
   scales: { x: { grid: { display: true } }, y: { grid: { display: false }, ticks: { autoSkip: false } } },

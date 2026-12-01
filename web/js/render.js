@@ -132,7 +132,7 @@ export function animarNumeros(raiz) {
     ultimosValores.set(chave, alvo);
     if (reduzMovimento.matches || de === alvo) return;
     if (jaTinha) {
-      // valor mudou por causa de um filtro: pisca em laranja
+      // valor mudou por causa de um filtro: pisca em azul
       kpi.classList.remove('mudou');
       void kpi.offsetWidth; // reinicia a animação
       kpi.classList.add('mudou');
@@ -143,7 +143,7 @@ export function animarNumeros(raiz) {
     const inicio = performance.now();
     const duracao = 1100;
     const passo = (t) => {
-      const p = Math.min((t - inicio) / duracao, 1);
+      const p = Math.min(Math.max((t - inicio) / duracao, 0), 1);
       const e = 1 - Math.pow(1 - p, 4);
       const v = de + (alvo - de) * e;
       el.innerHTML = formatar(inteiro ? Math.round(v) : v, formato) + sufixo;
@@ -165,11 +165,13 @@ export function letreiro(el, { duracao = 750 } = {}) {
   const inicio = performance.now();
   const n = final.length;
   const passo = (t) => {
-    const p = Math.min((t - inicio) / duracao, 1);
+    // o 1º quadro pode ter timestamp anterior a "inicio": nunca deixar p < 0
+    const p = Math.min(Math.max((t - inicio) / duracao, 0), 1);
     const fixas = Math.floor(p * n);
     let s = final.slice(0, fixas);
     for (let i = fixas; i < n; i++) {
-      s += final[i] === ' ' ? ' ' : FLAP[(Math.random() * FLAP.length) | 0];
+      const c = FLAP[(Math.random() * FLAP.length) | 0];
+      s += final[i] === ' ' ? ' ' : final[i] === final[i].toLowerCase() ? c.toLowerCase() : c;
     }
     el.textContent = s;
     if (p < 1) requestAnimationFrame(passo);
@@ -324,7 +326,7 @@ export function esquecerTabelas() {
 
 // Barra proporcional dentro de célula. A largura é aplicada via CSSOM
 // (el.style), que a CSP permite, em vez de atributo style="" no HTML.
-// destaque = true pinta a barra de laranja (ex.: o maior valor da coluna)
+// destaque = true pinta a barra de azul (ex.: o maior valor da coluna)
 export const barra = (valor, maximo, texto, destaque = false) => {
   const p = maximo > 0 ? Math.max(0, Math.min(1, valor / maximo)) : 0;
   return `<span class="barra"><span class="barra__trilho"><span class="barra__valor${destaque ? ' cheia' : ''}" data-largura="${(p * 100).toFixed(1)}"></span></span><span>${texto}</span></span>`;
@@ -359,20 +361,20 @@ export const vazio = (titulo_, texto = '') =>
   `<div class="vazio"><strong>${esc(titulo_)}</strong>${esc(texto)}</div>`;
 
 // ─── Gráficos (Chart.js) ───────────────────────────────────────────────
-// Tema escuro: barras brancas, segunda série em cinza, laranja como destaque.
+// Tema escuro: barras brancas, segunda série em cinza, azul como destaque.
 export const CORES = {
   tinta: '#f4f4f1',
-  cinza: '#6e6e6a',
-  cinzaClaro: '#3d3d3b',
-  linha: '#232323',
-  texto: '#a5a5a0',
-  destaque: '#ff5a1f',
-  fundo: '#0a0a0a',
+  cinza: '#5f6f8f',
+  cinzaClaro: '#2b3650',
+  linha: '#1a2130',
+  texto: '#9aa6bd',
+  destaque: '#3d8bff',
+  fundo: '#07090d',
 };
-export const SERIE = [CORES.tinta, CORES.destaque, CORES.cinza, '#b9b9b3', CORES.cinzaClaro];
+export const SERIE = [CORES.tinta, CORES.destaque, CORES.cinza, '#a9cbff', CORES.cinzaClaro];
 
-// Preenchimento em degradê laranja embaixo de linhas (precisa da área do gráfico).
-export function degrade(cor = '255, 90, 31', forca = 0.38) {
+// Preenchimento em degradê azul embaixo de linhas (precisa da área do gráfico).
+export function degrade(cor = '61, 139, 255', forca = 0.38) {
   return (ctx) => {
     const { chart } = ctx;
     const area = chart.chartArea;
@@ -402,14 +404,14 @@ function configurarChart() {
   C.defaults.plugins.legend.labels.boxHeight = 10;
   C.defaults.plugins.legend.align = 'start';
   C.defaults.plugins.tooltip.backgroundColor = CORES.tinta;
-  C.defaults.plugins.tooltip.cornerRadius = 2;
+  C.defaults.plugins.tooltip.cornerRadius = 8;
   C.defaults.plugins.tooltip.padding = 10;
   C.defaults.plugins.tooltip.callbacks.label = (ctx) => {
     const v = ctx.parsed.y ?? ctx.parsed.x ?? ctx.parsed;
     const nome = ctx.dataset.label ? `${ctx.dataset.label}: ` : '';
     return `${nome}${typeof v === 'number' ? num(v) : v}`;
   };
-  C.defaults.elements.bar.borderRadius = 0;
+  C.defaults.elements.bar.borderRadius = 4;
   C.defaults.elements.line.borderWidth = 2;
   C.defaults.elements.point.radius = 0;
   C.defaults.elements.point.hoverRadius = 4;
@@ -439,7 +441,7 @@ export function grafico(id, { tipo = 'bar', rotulos = [], series, opcoes = {}, d
     const cor = s.cor ?? SERIE[i % SERIE.length];
     const base = { label: s.rotulo, data: s.dados, backgroundColor: cor, borderColor: cor };
     if (tipo === 'line') {
-      // linha laranja com brilho em degradê embaixo
+      // linha azul com brilho em degradê embaixo
       Object.assign(base, {
         borderColor: s.cor ?? (i === 0 ? CORES.destaque : SERIE[i % SERIE.length]),
         backgroundColor: degrade(),

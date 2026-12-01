@@ -1,32 +1,17 @@
 /* ═══════════════════════════════════════════════════════════════════════
    Portfólio · Consulta
-   Direção: placar de estádio / painel de controle. Fundo preto, números
-   grandes e condensados como num placar, laranja como único destaque.
-   Cor só como destaque — nunca roxo/lilás.
+   Direção: painel escuro, preto e azul. Azul como único destaque — nunca
+   roxo/lilás. Letras arredondadas e cantos suaves, nada quadrado.
 
    Tipografia (servida pelo próprio site, licença OFL):
-   - Big Shoulders Display: títulos e números (letreiros de Chicago)
-   - Schibsted Grotesk: texto (fonte de jornal)
-   - Martian Mono: rótulos e códigos (carimbo técnico)
+   - Nunito Sans: tudo (títulos, números, texto e rótulos)
    ═══════════════════════════════════════════════════════════════════════ */
 
 @font-face {
-  font-family: 'Big Shoulders';
-  src: url('../fontes/big-shoulders.woff2') format('woff2');
-  font-weight: 100 900;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Schibsted Grotesk';
-  src: url('../fontes/schibsted-grotesk.woff2') format('woff2');
-  font-weight: 400 900;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Martian Mono';
-  src: url('../fontes/martian-mono.woff2') format('woff2');
-  font-weight: 100 800;
-  font-stretch: 75% 112.5%;
+  font-family: 'Nunito Sans';
+  src: url('../fontes/nunito-sans.woff2') format('woff2');
+  font-weight: 200 1000;
+  font-stretch: 75% 125%;
   font-display: swap;
 }
 
@@ -35,22 +20,22 @@
 :root {
   color-scheme: dark;
   --tinta: #f4f4f1;
-  --papel: #0a0a0a;
-  --cinza-1: #141414;   /* fundos sutis */
-  --cinza-2: #262626;   /* linhas */
-  --cinza-3: #3d3d3b;   /* linhas fortes, bordas de controle */
+  --papel: #07090d;
+  --cinza-1: #0f131b;   /* fundos sutis (preto azulado) */
+  --cinza-2: #1d2433;   /* linhas */
+  --cinza-3: #34405a;   /* linhas fortes, bordas de controle */
   --cinza-4: #6e6e6a;   /* barras terciárias (não usar em texto) */
-  --cinza-5: #a5a5a0;   /* texto secundário — 7,9:1 sobre o fundo */
-  --destaque: #ff5a1f;  /* único acento: laranja (nunca roxo/lilás) */
-  --destaque-suave: rgba(255, 90, 31, .14);
+  --cinza-5: #9aa6bd;   /* texto secundário — 7,8:1 sobre o fundo */
+  --destaque: #3d8bff;  /* único acento: azul (nunca roxo/lilás) */
+  --destaque-suave: rgba(61, 139, 255, .14);
 
-  --fonte: 'Schibsted Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --display: 'Big Shoulders', 'Arial Narrow', 'Roboto Condensed', sans-serif;
-  --mono: 'Martian Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --fonte: 'Nunito Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --display: var(--fonte);
+  --mono: var(--fonte);   /* códigos usam algarismos tabulares da própria Nunito */
 
   --margem: clamp(1rem, 3.2vw, 3rem);
   --largura: 1600px;
-  --raio: 2px;
+  --raio: 8px;
   --curva: cubic-bezier(.2, .7, .1, 1);
   --topo-altura: 56px;
 }
@@ -104,10 +89,9 @@ h1, h2, h3, p { margin: 0; }
 /* ─── Rótulos mono (o "carimbo" do relatório) ───────────────────────── */
 .rotulo {
   font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 450;
-  font-stretch: 87.5%;
-  letter-spacing: .06em;
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: .09em;
   text-transform: uppercase;
   color: var(--cinza-5);
 }
@@ -126,9 +110,9 @@ h1, h2, h3, p { margin: 0; }
 .entrada__titulo {
   font-family: var(--display);
   font-size: clamp(3.5rem, 13vw, 11rem);
-  font-weight: 200;
-  line-height: .84;
-  text-transform: uppercase;
+  font-weight: 300;
+  line-height: .95;
+  letter-spacing: -.035em;
   margin-bottom: 2rem;
 }
 .entrada__titulo .ponto { color: var(--destaque); }
@@ -197,7 +181,7 @@ h1, h2, h3, p { margin: 0; }
   align-items: center;
   gap: 1.5rem;
 }
-.topo__marca { font-family: var(--display); font-weight: 800; font-size: 21px; text-transform: uppercase; letter-spacing: .01em; text-decoration: none; white-space: nowrap; }
+.topo__marca { font-family: var(--display); font-weight: 900; font-size: 19px; letter-spacing: -.01em; text-decoration: none; white-space: nowrap; }
 .topo__marca span { font-weight: 300; }
 .topo__marca::first-letter { color: var(--destaque); }
 .modulos { display: flex; gap: 0; height: 100%; }
@@ -330,9 +314,8 @@ main {
   font-family: var(--display);
   font-size: clamp(3rem, 9vw, 8rem);
   font-weight: 850;
-  line-height: .85;
-  text-transform: uppercase;
-  letter-spacing: .005em;
+  line-height: .98;
+  letter-spacing: -.035em;
 }
 .pagina__descricao { grid-column: 1 / -1; max-width: 60rem; color: var(--cinza-5); font-size: 1rem; }
 .pagina__recorte { text-align: right; }
@@ -354,9 +337,10 @@ main {
 .kpi__valor {
   display: block;
   font-family: var(--display);
-  font-size: clamp(3rem, 6.4vw, 6.25rem);
-  font-weight: 500;
-  line-height: .95;
+  font-size: clamp(2.6rem, 4.6vw, 4.6rem);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -.035em;
   font-variant-numeric: tabular-nums lining-nums;
   margin: .6rem 0 .5rem;
   white-space: nowrap;
@@ -387,7 +371,7 @@ main {
   margin-bottom: 1rem;
   flex-wrap: wrap;
 }
-.bloco__titulo { font-family: var(--display); font-size: 1.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: .015em; line-height: 1.05; }
+.bloco__titulo { font-family: var(--display); font-size: 1.3rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; }
 .bloco__nota { font-size: 13px; color: var(--cinza-5); margin-top: -.5rem; margin-bottom: 1rem; max-width: 52rem; }
 .grafico { position: relative; height: 300px; }
 .grafico--alto { height: 420px; }
@@ -431,7 +415,7 @@ tbody tr:hover td { background: var(--cinza-1); }
 
 /* barra inline (proporção dentro da célula) */
 .barra { display: flex; align-items: center; gap: .6rem; min-width: 9rem; }
-.barra__trilho { flex: 1; height: 6px; background: var(--cinza-2); position: relative; }
+.barra__trilho { flex: 1; height: 6px; background: var(--cinza-2); position: relative; border-radius: 99px; overflow: hidden; }
 .barra__valor { position: absolute; inset: 0 auto 0 0; background: var(--tinta); }
 .barra span { min-width: 3.5em; text-align: right; }
 
@@ -440,11 +424,12 @@ tbody tr:hover td { background: var(--cinza-1); }
   display: inline-block;
   font-family: var(--mono);
   font-size: 10.5px;
-  letter-spacing: .05em;
+  font-weight: 750;
+  letter-spacing: .06em;
   text-transform: uppercase;
-  padding: .1rem .4rem;
+  padding: .15rem .55rem;
   border: 1px solid var(--cinza-3);
-  border-radius: var(--raio);
+  border-radius: 999px;
   white-space: nowrap;
   margin: 0 .25rem .25rem 0;
 }
@@ -505,7 +490,7 @@ tbody tr:hover td { background: var(--cinza-1); }
   to { clip-path: inset(-40% 0 -20% 0); transform: none; }
 }
 
-/* KPIs entram em sequência, com um traço laranja que se desenha em cima */
+/* KPIs entram em sequência, com um traço azul que se desenha em cima */
 .kpi { position: relative; animation: entra .6s var(--curva) both; }
 .kpi:nth-child(2) { animation-delay: 70ms; }
 .kpi:nth-child(3) { animation-delay: 140ms; }
@@ -558,18 +543,18 @@ tbody tr:hover td { background: var(--cinza-1); }
 
 /* fundo com grade de pontos bem discreta (painel de controle) */
 body {
-  background-image: radial-gradient(rgba(255, 255, 255, .045) 1px, transparent 1.2px);
+  background-image: radial-gradient(rgba(120, 160, 255, .07) 1px, transparent 1.2px);
   background-size: 24px 24px;
   background-attachment: fixed;
 }
-/* brilho laranja que acompanha o mouse (posição vem do JS em --mx/--my) */
+/* brilho azul que acompanha o mouse (posição vem do JS em --mx/--my) */
 body::before {
   content: '';
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  background: radial-gradient(520px circle at var(--mx, -999px) var(--my, -999px), rgba(255, 90, 31, .075), transparent 60%);
+  background: radial-gradient(520px circle at var(--mx, -999px) var(--my, -999px), rgba(61, 139, 255, .075), transparent 60%);
 }
 #app { position: relative; z-index: 1; }
 
@@ -583,7 +568,7 @@ body::before {
   height: 2px;
   width: 0;
   background: var(--destaque);
-  box-shadow: 0 0 12px rgba(255, 90, 31, .7);
+  box-shadow: 0 0 12px rgba(61, 139, 255, .7);
   transition: transform .55s cubic-bezier(.65, 0, .2, 1), width .55s cubic-bezier(.65, 0, .2, 1);
   pointer-events: none;
 }
@@ -605,8 +590,8 @@ body::before {
 .faixa:hover .faixa__trilho { animation-play-state: paused; }
 @keyframes rola { to { transform: translateX(-50%); } }
 .faixa__item { display: inline-flex; align-items: baseline; gap: .6rem; padding: 0 1.25rem; white-space: nowrap; }
-.faixa__rotulo { font-family: var(--mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--cinza-5); }
-.faixa__item b { font-family: var(--display); font-size: 1.35rem; font-weight: 600; line-height: 1; }
+.faixa__rotulo { font-family: var(--mono); font-size: 10px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; color: var(--cinza-5); }
+.faixa__item b { font-family: var(--display); font-size: 1.15rem; font-weight: 800; line-height: 1; }
 .faixa__sep { color: var(--destaque); font-size: 9px; align-self: center; }
 
 /* troca de página (View Transitions) */
@@ -625,11 +610,11 @@ body::before {
 #corpo-pagina .bloco, #corpo-pagina .kpis { transition: opacity .35s var(--curva), filter .35s var(--curva); }
 #corpo-pagina.atualizando .bloco, #corpo-pagina.atualizando .kpis { opacity: .4; filter: blur(2px) grayscale(.6); }
 
-/* KPI cujo valor mudou pelo filtro pisca em laranja */
+/* KPI cujo valor mudou pelo filtro pisca em azul */
 .kpi.mudou .kpi__valor { animation: brilha 1.4s var(--curva); }
 .kpi.mudou::before { animation: risca .9s var(--curva) both; }
 @keyframes brilha {
-  0% { color: var(--destaque); text-shadow: 0 0 28px rgba(255, 90, 31, .65); }
+  0% { color: var(--destaque); text-shadow: 0 0 28px rgba(61, 139, 255, .65); }
   100% { color: var(--tinta); text-shadow: none; }
 }
 
@@ -684,15 +669,16 @@ tr:hover .etiqueta:not(.etiqueta--cheia):not(.etiqueta--destaque) { border-color
   line-height: 1;
   padding: .55rem .35rem;
   min-width: 2.6rem;
+  border-radius: 5px;
 }
 .negativo { color: var(--destaque); }
-/* escala do escuro para o claro; o topo vira laranja (o valor mais alto brilha) */
+/* escala de azuis, do quase preto ao azul claro (o valor mais alto brilha) */
 .calor .n0 { background: transparent; color: var(--cinza-3); }
-.calor .n1 { background: #1c1c1b; color: var(--cinza-5); }
-.calor .n2 { background: #333331; color: var(--tinta); }
-.calor .n3 { background: #5c5c58; color: var(--tinta); }
-.calor .n4 { background: #b9b9b3; color: var(--papel); }
-.calor .n5 { background: var(--destaque); color: var(--papel); font-weight: 500; }
+.calor .n1 { background: #0f1d36; color: var(--cinza-5); }
+.calor .n2 { background: #163061; color: var(--tinta); }
+.calor .n3 { background: #1f4fa3; color: var(--tinta); }
+.calor .n4 { background: #3d8bff; color: var(--papel); }
+.calor .n5 { background: #a9cbff; color: var(--papel); font-weight: 800; }
 .calor .c { transition: transform .2s var(--curva), box-shadow .2s var(--curva); }
 .calor .c:hover { transform: scale(1.15); box-shadow: 0 0 0 1px var(--tinta); position: relative; z-index: 1; }
 .calor th.linha { position: sticky; left: 0; background: var(--papel); text-transform: none; font-family: var(--fonte); font-size: 13px; letter-spacing: 0; color: var(--tinta); font-weight: 500; white-space: nowrap; border-bottom: 1px solid var(--cinza-2); }
@@ -731,7 +717,7 @@ tr:hover .etiqueta:not(.etiqueta--cheia):not(.etiqueta--destaque) { border-color
 .radar { margin-right: -1px; margin-top: clamp(2rem, 4vw, 3.5rem); }
 .radar__mes { border-right: 1px solid var(--cinza-2); border-bottom: 1px solid var(--cinza-2); padding: 1rem 1.25rem 1.25rem; }
 .radar__cabeca { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .75rem; }
-.radar__nome { font-family: var(--display); font-size: 2rem; font-weight: 600; text-transform: uppercase; line-height: 1; }
+.radar__nome { font-family: var(--display); font-size: 1.6rem; font-weight: 750; letter-spacing: -.02em; line-height: 1.1; }
 .radar__itens { list-style: none; margin: 0; padding: 0; }
 .radar__item { padding: .6rem 0; border-top: 1px solid var(--cinza-2); }
 .radar__curso { font-weight: 600; font-size: 15px; line-height: 1.25; }

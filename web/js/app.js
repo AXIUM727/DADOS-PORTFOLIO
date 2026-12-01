@@ -139,7 +139,7 @@ function montarCasca(email) {
   });
 }
 
-// Marcador laranja que desliza da aba anterior até a aba atual.
+// Marcador azul que desliza da aba anterior até a aba atual.
 const posicoes = new Map(); // id da nav -> { x, w }
 function posicionarIndicador(navId, animar = true) {
   const nav = document.getElementById(navId);

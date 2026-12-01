@@ -12,7 +12,7 @@ export default {
       <div id="r-kpis">${R.kpisCarregando(3)}</div>
       <div class="grade">
         ${R.bloco({ id: 'r-mes', titulo: 'Lançamentos por mês', largura: 'dois-tercos',
-          nota: 'Em laranja, cursos novos na marca; em branco, inclusão de forma de entrega.', conteudo: R.areaGrafico('g-r-mes') })}
+          nota: 'Em azul, cursos novos na marca; em branco, inclusão de forma de entrega.', conteudo: R.areaGrafico('g-r-mes') })}
         ${R.bloco({ id: 'r-status', titulo: 'Por status', largura: 'terco', conteudo: R.areaGrafico('g-r-status') })}
       </div>
       <div id="r-radar"></div>`;
@@ -45,7 +45,7 @@ export default {
       series: [{
         rotulo: 'Solicitações',
         dados: st.map(([, n]) => n),
-        cor: st.map(([s], i) => (s === 'PUBLICADA' ? R.CORES.destaque : [R.CORES.tinta, R.CORES.cinza, '#b9b9b3', R.CORES.cinzaClaro, '#4a4a47'][i % 5])),
+        cor: st.map(([s], i) => (s === 'PUBLICADA' ? R.CORES.destaque : [R.CORES.tinta, '#a9cbff', R.CORES.cinza, R.CORES.cinzaClaro, '#1f4fa3'][i % 5])),
       }],
       opcoes: { cutout: '64%', plugins: { legend: { display: true, position: 'bottom' } } },
       descricao: st.map(([s, n]) => `${R.titulo(s)}: ${n}`).join('; '),
