@@ -409,7 +409,7 @@ where s.data_fim is null or s.data_fim >= (m.mes_ref - interval '1 month')::date
         "-- Pares de nomes semelhantes + refresh das materialized views\n",
         "select resumo.atualizar();\n",
     ]
-    SAIDA.write_text("\n".join(sql), encoding="utf-8")
+    SAIDA.write_text("\n".join(sql), encoding="utf-8", newline="\n")  # LF em qualquer sistema
 
     n_ativos = sum(s["ativo"] for s in skus)
     print(f"cursos={len(dim_curso)} unidades={len(dim_unidade)} polos={len(dim_polo)} "

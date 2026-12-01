@@ -14,6 +14,29 @@ Nenhuma foi decidida no código. O padrão adotado é configurável e listado ab
 | 8 | Origem das datas de virada e previsões de subida | Seed fictício | `calendario_captacao`, `solicitacao.data_prevista_subida` |
 | 9 | Como os dados do PortFlow chegam | — | Define o formato da carga (`carga/`) |
 
+## Valores ilustrativos do seed a confirmar com a base real
+
+Os nomes abaixo foram inventados para o seed e aparecem nas telas da demonstração. A base real define os valores de verdade.
+
+| Campo | Valores no seed |
+|---|---|
+| `dim_polo.tipologia` | PADRÃO, AVANÇADO, COMPACTO |
+| `dim_polo.tipo_operacao` | PRÓPRIO, PARCEIRO |
+| `fato_sku.classificacao_lancamento` | CURSO NOVO NA MARCA, NOVA FORMA DE ENTREGA, EXPANSÃO DE UNIDADE, SEM CLASSIFICAÇÃO |
+| `solicitacao.status` | EM ANÁLISE, APROVADA, EM IMPLANTAÇÃO, PUBLICADA, CANCELADA (as cores das etiquetas dependem desses nomes: `render.js`, `CLASSE_STATUS`) |
+| `solicitacao.etapa_atual` / `solicitacao_etapa.etapa` | PORTFÓLIO, SITES, MÍDIA, CONCLUÍDA (a trilha usa esses nomes: `render.js`, `PASSOS`) |
+| `calendario_captacao.tipo_marco` | INÍCIO DA CAPTAÇÃO, VIRADA DE CAPTAÇÃO, INÍCIO DAS AULAS, FIM DA CAPTAÇÃO (a linha do tempo usa INÍCIO/FIM DA CAPTAÇÃO para a barra) |
+| `curso_fdi.forma_ingresso` | VESTIBULAR, ENEM, TRANSFERÊNCIA, SEGUNDA GRADUAÇÃO, REINGRESSO |
+
+## Pendências operacionais
+
+| Pendência | Situação em 30/11/2026 |
+|---|---|
+| Projeto Supabase | não criado/conectado; o site roda em modo demonstração |
+| Push para o GitHub `AXIUM727/DADOS-PORTFOLIO` | a conta `Josejunior-unv` só tem leitura (erro 403); precisa ser adicionada como colaboradora, ou o push feito pela conta AXIUM727 |
+| Repositório público | o repositório está público; decidir se deve ser privado |
+| Auditoria de segurança | a fazer antes de publicar com dados reais |
+
 ## Definições de indicadores a confirmar com o time
 
 Estão nos comentários das RPCs; mudar é só ajustar a fórmula.

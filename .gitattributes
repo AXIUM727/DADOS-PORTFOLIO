@@ -1,0 +1,16 @@
+# Fim de linha padronizado (LF) para todo texto, em qualquer sistema.
+* text=auto eol=lf
+
+# Arquivos binários: nunca converter
+*.png    binary
+*.jpg    binary
+*.ico    binary
+*.woff2  binary
+*.wasm   binary
+*.gz     binary
+*.xlsx   binary
+
+# Código de terceiros minificado: não entra no diff nem nas estatísticas do GitHub
+web/vendor/** linguist-vendored -diff
+supabase/seed/seed.sql linguist-generated -diff
+**/package-lock.json linguist-generated -diff

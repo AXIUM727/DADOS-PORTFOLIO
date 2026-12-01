@@ -1,0 +1,63 @@
+name: Testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  banco:
+    name: Banco (migrations, RLS e RPCs)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - name: Instalar
+        working-directory: tests
+        run: npm ci
+      - name: Testar
+        working-directory: tests
+        run: npm test
+
+  seed:
+    name: Seed atualizado
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Gerar o seed e conferir que é igual ao do repositório
+        run: |
+          python supabase/seed/gerar_seed.py
+          git diff --exit-code supabase/seed/seed.sql
+
+  demonstracao:
+    name: Build da demonstração
+    runs-on: ubuntu-latest
+    needs: banco
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar
+        run: |
+          cd tests && npm ci
+          cd ../deploy && npm ci
+      - name: Construir
+        working-directory: deploy
+        run: npm run build
+      - name: Guardar o arquivo HTML único
+        uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-consulta-html
+          path: deploy/saida/portfolio-consulta.html
+          retention-days: 14

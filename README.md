@@ -1,97 +1,114 @@
-# DADOS-PORTFOLIO
+# Portfólio · Consulta
 
-Site de consulta do portfólio de cursos (análise de portfólio + módulo GTM).
-Especificação: [`docs/BRIEF.md`](docs/BRIEF.md) · Pendências: [`docs/PENDENCIAS.md`](docs/PENDENCIAS.md) · Regras: [`CLAUDE.md`](CLAUDE.md)
+Site de consulta do portfólio de cursos (marcas Estácio, Wyden e demais) para o time de Portfólio, GTM, BUs, Sites e áreas relacionadas. Num só lugar:
+
+- **Análise de portfólio**: o que existe, onde existe e como muda ao longo do tempo.
+- **Módulo GTM**: o que vai ser lançado, quando e de que tipo. Substitui as planilhas separadas por marca por um único link com filtros.
+
+**Demonstração (dados fictícios):** https://portfolio-consulta-demo.vercel.app
+
+![Página Composição no tema escuro](docs/imagens/composicao-escuro.png)
+
+| Tema claro | Calendário de captação (GTM) |
+|---|---|
+| ![Tema claro](docs/imagens/composicao-claro.png) | ![Calendário](docs/imagens/calendario.png) |
+
+---
+
+## O que o site faz
+
+| Módulo | Páginas |
+|---|---|
+| Análise de portfólio | Composição · Dinâmica · Cobertura · Polos e tipo de operação · Comparação · Sobreposição · Consulta (fichas) |
+| GTM | Radar de lançamentos · Consulta centralizada · Calendário de captação · Tipo de demanda · FDI · Mapeamento de solicitações |
+
+Em todas as páginas:
+
+- filtros globais em cascata, salvos no endereço (dá para mandar o link de um recorte);
+- exportação em **Excel (.xlsx)** ou **CSV**, escolhendo a fonte e as colunas;
+- gráficos que abrem em tela cheia, com download em imagem ou dados;
+- tema escuro ou claro;
+- funciona igual no celular.
+
+Como usar cada página: [docs/GUIA_DE_USO.md](docs/GUIA_DE_USO.md).
+
+## Como funciona (resumo)
 
 ```
-Fonte (arquivos) → carga/ (Python, service_role) → Supabase
-                                                    ├─ public: tabelas + RLS + RPCs
-                                                    └─ resumo: materialized views (fora da API)
-                                                          ↓  supabase-js (anon + sessão)
-                                                    web/ (HTML/CSS/JS estático)
+Fonte (arquivos/planilhas) ──► carga/ (Python, service_role) ──► Supabase (Postgres)
+                                                                   ├─ public: tabelas + RLS + RPCs
+                                                                   └─ resumo: materialized views (fora da API)
+                                                                              │ supabase-js (chave anon + sessão)
+                                                                              ▼
+                                                               web/ — HTML, CSS e JS puro (sem framework)
+```
+
+O banco faz o trabalho pesado uma vez por dia; a página só filtra e desenha. Detalhes: [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+
+## Começar em 1 minuto (sem Supabase)
+
+Requisitos: Node 20+ (e Python 3 com Playwright, só para os testes de navegador).
+
+```bash
+cd tests
+npm install
+npm run dev        # http://localhost:5173 — clique em "Enviar link de acesso" e entra direto
+```
+
+O servidor local imita o Supabase (RPCs, RLS e link mágico) sobre um Postgres em memória com dados fictícios.
+
+```bash
+npm test                         # testes do banco: migrations, RLS e todas as RPCs
+python tests/verificar_site.py   # com o servidor rodando: todas as páginas em 1440px e 320px
+```
+
+## Documentação
+
+| Documento | Para quem | Conteúdo |
+|---|---|---|
+| [GUIA_DE_USO.md](docs/GUIA_DE_USO.md) | quem usa o site | páginas, filtros, exportação, gráficos, tema |
+| [ARQUITETURA.md](docs/ARQUITETURA.md) | quem mantém | camadas, fluxo de dados, estrutura de pastas, modo demonstração |
+| [BANCO.md](docs/BANCO.md) | quem mantém | tabelas, views, RPCs (parâmetros e retorno), RLS, atualização |
+| [DESENVOLVIMENTO.md](docs/DESENVOLVIMENTO.md) | quem mantém | rodar, testar, criar página, criar filtro, convenções |
+| [DEPLOY.md](docs/DEPLOY.md) | quem publica | Supabase passo a passo, Vercel, arquivo HTML único, carga real |
+| [REGRAS.md](docs/REGRAS.md) | todos | regras obrigatórias do projeto (SQL, segurança, JS, visual, vocabulário) |
+| [SEGURANCA.md](docs/SEGURANCA.md) | quem mantém | modelo de acesso, RLS, CSP, segredos, checklist |
+| [DECISOES.md](docs/DECISOES.md) | todos | por que cada escolha foi feita |
+| [PENDENCIAS.md](docs/PENDENCIAS.md) | Portfólio | o que ainda precisa ser decidido e onde muda no código |
+| [BRIEF.md](docs/BRIEF.md) | todos | especificação original do projeto |
+| [CLAUDE.md](CLAUDE.md) | assistentes de IA | resumo das regras para quem edita o código com IA |
+
+## Estrutura do repositório
+
+```
+├─ web/                  site (HTML/CSS/JS puro)
+│  ├─ index.html
+│  ├─ css/estilo.css     todo o visual (temas escuro e claro, celular)
+│  ├─ js/                dados · filtros · render · app · ferramentas · exportar · demo · tema · config
+│  ├─ paginas/           uma página por arquivo (13 no total)
+│  ├─ fontes/            Nunito Sans (servida pelo site)
+│  └─ vendor/            supabase-js e Chart.js (versões fixas, sem CDN)
+├─ supabase/
+│  ├─ migrations/        SQL numerado: tabelas, índices, RLS, views, RPCs, cron, exportação
+│  └─ seed/              gerador de dados fictícios (gerar_seed.py → seed.sql)
+├─ tests/                testes do banco, servidor local e verificação no navegador
+├─ deploy/               build da demonstração (site estático + HTML único)
+├─ carga/                script de carga da base real (a fazer — aguarda formato da base)
+├─ docs/                 documentação
+└─ .github/              testes automáticos, modelos de issue e pull request
 ```
 
 ## Estado
 
 | Etapa | Situação |
 |---|---|
-| 1. Fundação | feita |
-| 2. Banco (tabelas, índices, pg_trgm, RLS) | feita e testada |
-| 3. Seed fictício | feito (150 cursos, 20 unidades, 40 polos, ~2.500 SKUs, 13 meses) |
-| 4. Resumos + RPCs + pg_cron | feita e testada (cron só no Supabase) |
-| 5. Casca do site (login, layout, navegação, filtros em cascata, URL) | feita e verificada no navegador |
-| 6. Páginas de portfólio (7) | feitas |
-| 7. Páginas GTM (6) | feitas |
-| 8. Carga real | aguardando formato da base |
-| 9. Revisão final + auditoria de segurança | a fazer |
+| Banco: tabelas, índices, RLS, views, RPCs, cron | pronto e testado |
+| Site: 13 páginas, filtros, exportação, temas, celular | pronto e testado |
+| Demonstração publicada + arquivo HTML único | pronto |
+| Ligar ao Supabase de verdade | aguardando projeto Supabase |
+| Carga da base real (`carga/`) | aguardando formato da base e [pendências](docs/PENDENCIAS.md) |
+| Auditoria de segurança antes de publicar com dados reais | a fazer ([checklist](docs/SEGURANCA.md#checklist-antes-de-publicar)) |
 
-## Banco
+---
 
-Migrations em `supabase/migrations/` (aplicar em ordem):
-
-| Arquivo | Conteúdo |
-|---|---|
-| `…01_extensoes_e_config` | `pg_trgm`, schema `resumo`, tabela `config` |
-| `…02_tabelas` | dimensões, fatos, GTM, acesso |
-| `…03_indices` | índices de filtro e GIN trigram |
-| `…04_rls_e_acesso` | `pode_ler()`, RLS em todas as tabelas, front só lê |
-| `…05_resumos` | materialized views, filtro global, `resumo.atualizar()` |
-| `…06_rpcs_portfolio` | uma RPC por página de portfólio + busca/fichas |
-| `…07_rpcs_gtm` | RPCs do GTM |
-| `…08_agendamento_cron` | refresh diário 03:00 (Brasília) |
-| `…09_rpcs_exportacao` | base detalhada de SKUs e de solicitações para exportar (paginada) |
-
-RPCs que o front chama: `rpc_filtros`, `rpc_composicao`, `rpc_dinamica`, `rpc_cobertura`, `rpc_polos`,
-`rpc_comparacao`, `rpc_sobreposicao`, `rpc_busca`, `rpc_ficha_curso`, `rpc_ficha_unidade`,
-`rpc_gtm_filtros`, `rpc_gtm_radar`, `rpc_gtm_consulta`, `rpc_gtm_calendario`, `rpc_gtm_tipo_demanda`,
-`rpc_gtm_fdi`, `rpc_gtm_mapeamento`, `rpc_exportar_skus`, `rpc_exportar_solicitacoes`.
-
-### Aplicar no Supabase
-
-1. Criar o projeto. Em *Settings → API → Exposed schemas*, **não** incluir `resumo`.
-2. Rodar as migrations em ordem (SQL Editor ou `supabase db push`).
-3. Desenvolvimento: `python supabase/seed/gerar_seed.py` e rodar `supabase/seed/seed.sql`.
-4. Cadastrar os e-mails liberados em `public.usuario_autorizado` (pelo SQL Editor, nunca pelo front).
-5. *Authentication → Providers → Email*: ligar o link mágico e desligar o cadastro aberto, se possível.
-
-### Rodar o site localmente (sem Supabase)
-
-```
-cd tests
-npm install
-npm run dev       # http://localhost:5173
-```
-
-O servidor local imita o Supabase (RPC, RLS, link mágico) sobre o seed fictício.
-Entre com `pessoa.portfolio@exemplo.com.br`; o link de acesso aparece no terminal.
-Para percorrer todas as páginas em desktop e 320px com screenshots:
-`python tests/verificar_site.py` (com o servidor rodando).
-
-### Testar o banco sem Supabase
-
-```
-cd tests
-npm install
-npm test          # DEBUG=1 npm test mostra os erros das RPCs
-```
-
-Roda tudo num Postgres em memória (PGlite): migrations, seed, RLS (anon, autorizado, inativo,
-intruso, tentativa de escrita) e cada RPC, incluindo a checagem
-`ativos(m) − ativos(m−1) = entradas(m) − saídas(m)`.
-
-## Demonstração (sem Supabase)
-
-Modo `demo`: o banco (migrations + seed fictício) roda dentro do navegador com PGlite.
-Todas as páginas, filtros e exportações funcionam; nada é dado real.
-
-```
-cd deploy
-npm install
-npm run build      # gera deploy/dist (site) e deploy/saida/portfolio-consulta.html (arquivo único)
-npm run servir     # testa o site em http://localhost:5174
-cd dist && npx vercel deploy --prod --yes   # publica (login uma vez: npx vercel login)
-```
-
-- `deploy/dist`: site estático; o banco vai pronto em `demo/banco.tar.gz`.
-- `portfolio-consulta.html`: um arquivo só (~33 MB) com tudo embutido; abre com dois cliques, sem internet.
-- Quando o Supabase estiver ligado, o site normal (`web/` com `config.js` preenchido) substitui a demonstração.
+Uso interno. Os dados do repositório e da demonstração são **fictícios**.
