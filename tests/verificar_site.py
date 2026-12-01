@@ -126,6 +126,56 @@ with sync_playwright() as p:
     pagina.screenshot(path=str(SAIDA / "91-sem-resultado.png"))
     ctx.close()
 
+    # Exportar, ampliar gráfico e tema claro
+    ctx = navegador.new_context(viewport={"width": 1440, "height": 900}, locale="pt-BR", bypass_csp=True, accept_downloads=True)
+    pagina = ctx.new_page()
+    pagina.on("pageerror", lambda e: problemas.append(f"[ferramentas] exceção: {e}"))
+    entrar(pagina)
+    pagina.goto(BASE + "/#/composicao?marca=WYDEN")
+    pagina.reload()
+    esperar_pagina(pagina)
+
+    pagina.click("[data-exportar]")
+    pagina.wait_for_selector("#form-exportar")
+    pagina.screenshot(path=str(SAIDA / "93-exportar.png"))
+    # base de SKUs (primeira opção), só 3 colunas, em Excel
+    pagina.click('[data-colunas="nenhuma"]')
+    for valor in ("cod_sku", "curso", "marca"):
+        pagina.check(f'#exportar-colunas input[value="{valor}"]')
+    pagina.check('input[name=formato][value="xlsx"]')
+    with pagina.expect_download() as dl:
+        pagina.click('#form-exportar button[type=submit]')
+    caminho = SAIDA / dl.value.suggested_filename
+    dl.value.save_as(str(caminho))
+    print(f"baixado: {caminho.name}")
+    # uma tabela da página, em CSV
+    pagina.check('input[name=fonte][value^="tabela:"]')
+    pagina.check('input[name=formato][value="csv"]')
+    with pagina.expect_download() as dl:
+        pagina.click('#form-exportar button[type=submit]')
+    caminho = SAIDA / dl.value.suggested_filename
+    dl.value.save_as(str(caminho))
+    print(f"baixado: {caminho.name}")
+    pagina.keyboard.press("Escape")
+
+    pagina.click('[data-ampliar="g-c-top"]')
+    pagina.wait_for_selector("#g-ampliado")
+    pagina.wait_for_timeout(1300)
+    pagina.screenshot(path=str(SAIDA / "94-grafico-ampliado.png"))
+    pagina.keyboard.press("Escape")
+
+    pagina.click("[data-tema-botao]")
+    pagina.wait_for_timeout(1500)
+    if pagina.evaluate("document.documentElement.dataset.tema") != "claro":
+        problemas.append("[tema] botão não ativou o tema claro")
+    rolar_ate_o_fim(pagina)
+    pagina.screenshot(path=str(SAIDA / "95-tema-claro.png"), full_page=True)
+    pagina.reload()
+    pagina.wait_for_selector(".topo")
+    if pagina.evaluate("document.documentElement.dataset.tema") != "claro":
+        problemas.append("[tema] escolha não ficou salva depois de recarregar")
+    ctx.close()
+
     # Pessoa sem acesso
     ctx = navegador.new_context(viewport={"width": 1440, "height": 900}, locale="pt-BR", bypass_csp=True)
     pagina = ctx.new_page()

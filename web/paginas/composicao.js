@@ -20,6 +20,7 @@ export default {
       <div id="c-kpis">${R.kpisCarregando(5)}</div>
       <div id="c-vazio"></div>
       <div class="grade" id="c-grade">
+        ${R.secao('Visão geral')}
         ${R.bloco({ id: 'c-marca', titulo: 'Por marca', largura: 'terco', conteudo: R.areaGrafico('g-c-marca') })}
         ${R.bloco({ id: 'c-forma', titulo: 'SKUs por forma de entrega', largura: 'terco', conteudo: R.areaGrafico('g-c-forma') })}
         ${R.bloco({ id: 'c-regiao', titulo: 'Por região', largura: 'terco', conteudo: R.areaGrafico('g-c-regiao') })}
@@ -28,6 +29,7 @@ export default {
           conteudo: R.areaGrafico('g-c-top', 'alto') })}
         ${R.bloco({ id: 'c-grau', titulo: 'Por grau', largura: 'terco', conteudo: R.areaGrafico('g-c-grau', 'alto') })}
         ${R.bloco({ id: 'c-area', titulo: 'Por área do conhecimento', largura: 'inteiro', conteudo: R.areaGrafico('g-c-area', 'alto') })}
+        ${R.secao('Detalhamento')}
         ${R.bloco({ id: 'c-tabela', titulo: 'Largura × profundidade por área', largura: 'inteiro',
           nota: 'Largura é o número de cursos distintos; profundidade é a média de SKUs por curso (quantas unidades e formas de entrega cada curso alcança).' })}
       </div>`;

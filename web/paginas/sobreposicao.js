@@ -11,11 +11,14 @@ export default {
     return `
       <div id="s-kpis">${R.kpisCarregando(3)}</div>
       <div class="grade">
+        ${R.secao('Entre marcas')}
         ${R.bloco({ id: 's-marcas-g', titulo: 'Cursos por combinação de marcas', largura: 'terco',
           nota: 'Este bloco ignora o filtro de marca, para haver o que comparar.', conteudo: R.areaGrafico('g-s-marcas') })}
         ${R.bloco({ id: 's-marcas', titulo: 'Cursos em mais de uma marca', largura: 'dois-tercos' })}
+        ${R.secao('Na mesma praça')}
         ${R.bloco({ id: 's-praca-r', titulo: 'Praças com sobreposição de formas', largura: 'terco' })}
         ${R.bloco({ id: 's-praca', titulo: 'Mesmo curso, mais de uma forma de entrega, mesma praça', largura: 'dois-tercos' })}
+        ${R.secao('Nomenclatura')}
         ${R.bloco({ id: 's-nomes', titulo: 'Nomes parecidos para revisar', largura: 'inteiro',
           nota: 'Pares sugeridos automaticamente por semelhança de texto (pg_trgm). É uma sugestão para revisão humana, não uma fusão.' })}
       </div>`;

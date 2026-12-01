@@ -111,6 +111,18 @@ export async function testarRpcs({ db, ok, um, comoPapel }) {
   r = await rpc(`public.rpc_gtm_filtros(p_tipo_demanda => array['CURSO NOVO NA MARCA'])`);
   ok(!r.erro && r.j.tipo_demanda.length === 2, 'filtros GTM em cascata');
 
+  console.log('\nRPCs — Exportação');
+  let ex = await comoPapel('authenticated', USUARIO, 'select count(*)::int n from public.rpc_exportar_skus()');
+  ok(!ex.erro && ex.linhas[0].n === totalAtivos, `exportar SKUs sem filtro = ${totalAtivos} ativos`);
+  ex = await comoPapel('authenticated', USUARIO, 'select count(*)::int n from public.rpc_exportar_skus(p_somente_ativos => false)');
+  ok(!ex.erro && ex.linhas[0].n > totalAtivos, 'exportar SKUs incluindo inativos traz mais linhas');
+  ex = await comoPapel('authenticated', USUARIO, `select count(*)::int n from public.rpc_exportar_skus(p_marca => array['WYDEN']) where marca <> 'WYDEN'`);
+  ok(!ex.erro && ex.linhas[0].n === 0, 'exportação respeita o filtro de marca');
+  ex = await comoPapel('anon', null, 'select count(*)::int n from public.rpc_exportar_skus()');
+  ok(!!ex.erro, 'anon não exporta');
+  ex = await comoPapel('authenticated', USUARIO, 'select count(*)::int n from public.rpc_exportar_solicitacoes()');
+  ok(!ex.erro && ex.linhas[0].n === totalSol, 'exportar solicitações sem filtro traz todas');
+
   console.log('\nRPCs — Plano de execução');
   const plano = (await db.query(`explain select cod_sku from resumo.sku_filtrado(
     array['ESTÁCIO'], null, null, array['1000'], null, null, null, null)`)).rows.map((x) => x['QUERY PLAN']).join('\n');

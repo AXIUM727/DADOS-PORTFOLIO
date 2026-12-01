@@ -5,8 +5,24 @@ import * as D from './dados.js';
 import * as R from './render.js';
 import { estado, lerDoHash, aplicarFiltros, montarBarra, definirMontagem, mudarPagina, MODULOS } from './filtros.js';
 import { PAGINAS, paginaPorId } from '../paginas/index.js';
+import { abrirExportacao, abrirGrafico, alternarTema, rotuloTema, temaAtual } from './ferramentas.js';
 
 const app = document.getElementById('app');
+
+// Botão de tema (topo do site e tela de entrada)
+const botaoTema = () => `
+  <button type="button" class="botao-tema" data-tema-botao aria-pressed="${temaAtual() === 'claro'}">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3 3l1.1 1.1M11.9 11.9 13 13M3 13l1.1-1.1M11.9 4.1 13 3"/></svg>
+    <span data-tema-texto>${rotuloTema()}</span>
+  </button>`;
+
+// Ações globais por delegação: tema, exportar e ampliar gráfico.
+document.addEventListener('click', (ev) => {
+  if (ev.target.closest('[data-tema-botao]')) return alternarTema();
+  if (ev.target.closest('[data-exportar]')) return abrirExportacao();
+  const ampliar = ev.target.closest('[data-ampliar]');
+  if (ampliar) abrirGrafico(ampliar.dataset.ampliar);
+});
 
 // ─── Telas fora do site (sem sessão, sem acesso, sem config) ───────────
 function telaEntrada({ mensagem = '', erro = false, email = '' } = {}) {
@@ -14,7 +30,7 @@ function telaEntrada({ mensagem = '', erro = false, email = '' } = {}) {
   const local = CONFIG.AMBIENTE === 'local';
   app.innerHTML = `
     <div class="entrada entra">
-      <div class="entrada__marca"><span class="rotulo">YDUQS · Portfólio</span><span class="rotulo">Acesso restrito</span></div>
+      <div class="entrada__marca"><span class="rotulo">YDUQS · Portfólio</span><span class="entrada__lado"><span class="rotulo">Acesso restrito</span>${botaoTema()}</span></div>
       <main class="entrada__corpo" id="conteudo">
         <h1 class="entrada__titulo">Portfólio<br><em>em consulta<span class="ponto">.</span></em></h1>
         <p class="entrada__texto">O que existe, onde existe e o que vai ser lançado: portfólio de cursos e calendário de GTM num só lugar.</p>
@@ -108,6 +124,7 @@ function montarCasca(email) {
         <div class="topo__usuario">
           <span class="rotulo" id="base-atualizada"></span>
           <span class="rotulo topo__email" title="${R.esc(email)}">${R.esc(email)}</span>
+          ${botaoTema()}
           <button type="button" class="link-acao" id="sair">Sair</button>
         </div>
       </div>

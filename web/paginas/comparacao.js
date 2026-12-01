@@ -14,8 +14,10 @@ export default {
     return `
       <div id="cp-kpis">${R.kpisCarregando(4)}</div>
       <div class="grade">
+        ${R.secao('Escolha as unidades')}
         ${R.bloco({ id: 'cp-unidades', titulo: 'Unidades', largura: 'inteiro',
           nota: 'Marque as unidades para comparar os cursos lado a lado. Sem marcação, a comparação usa todas as unidades do recorte.' })}
+        ${R.secao('Comparação')}
         ${R.bloco({ id: 'cp-cursos', titulo: 'Cursos nas unidades selecionadas', largura: 'inteiro' })}
         ${R.bloco({ id: 'cp-cluster', titulo: 'Por cluster', largura: 'terco',
           nota: 'Cluster por porte (critério em validação: faixas de SKUs ativos).' })}
@@ -49,6 +51,7 @@ export default {
       colunas: [
         {
           rotulo: 'Comparar',
+          exportar: false,
           html: (l) => `<input type="checkbox" data-comparar="${l.cod_unidade}" aria-label="Comparar ${R.esc(R.titulo(l.unidade))}"${sel.has(String(l.cod_unidade)) ? ' checked' : ''}>`,
         },
         { rotulo: 'Unidade', classe: 'forte', html: (l) => R.esc(R.titulo(l.unidade)) },

@@ -23,6 +23,7 @@ export default {
     return `
       <div id="d-kpis">${R.kpisCarregando(6)}</div>
       <div class="grade">
+        ${R.secao('Evolução no tempo')}
         ${R.bloco({ id: 'd-ativos', titulo: 'SKUs ativos por mês', largura: 'inteiro', conteudo: R.areaGrafico('g-d-ativos') })}
         ${R.bloco({ id: 'd-mov', titulo: 'Entradas e saídas', largura: 'dois-tercos',
           nota: 'Entrada: SKU ativo no mês que não estava ativo no mês anterior. Saída: o contrário.',
@@ -30,6 +31,7 @@ export default {
         ${R.bloco({ id: 'd-lanc', titulo: 'Lançamentos por classificação', largura: 'terco',
           nota: 'SKUs com início no período. A classificação vem pronta da base.',
           conteudo: R.areaGrafico('g-d-lanc') })}
+        ${R.secao('Ritmo de mudança')}
         ${R.bloco({ id: 'd-saldo-mes', titulo: 'Saldo de cada mês', largura: 'dois-tercos',
           nota: 'Entradas menos saídas. Em azul, os meses em que o portfólio encolheu.',
           conteudo: R.areaGrafico('g-d-saldo-mes') })}
@@ -45,6 +47,7 @@ export default {
           nota: id === 'marca' ? 'Ativos no fim menos ativos no início do período.' : '',
           conteudo: R.areaGrafico(`g-d-saldo-${id}`, id === 'area' ? 'alto' : ''),
         })).join('')}
+        ${R.secao('Detalhamento')}
         ${R.bloco({ id: 'd-serie', titulo: 'Mês a mês', largura: 'inteiro' })}
       </div>`;
   },

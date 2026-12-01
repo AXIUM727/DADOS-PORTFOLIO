@@ -39,11 +39,12 @@ Migrations em `supabase/migrations/` (aplicar em ordem):
 | `…06_rpcs_portfolio` | uma RPC por página de portfólio + busca/fichas |
 | `…07_rpcs_gtm` | RPCs do GTM |
 | `…08_agendamento_cron` | refresh diário 03:00 (Brasília) |
+| `…09_rpcs_exportacao` | base detalhada de SKUs e de solicitações para exportar (paginada) |
 
 RPCs que o front chama: `rpc_filtros`, `rpc_composicao`, `rpc_dinamica`, `rpc_cobertura`, `rpc_polos`,
 `rpc_comparacao`, `rpc_sobreposicao`, `rpc_busca`, `rpc_ficha_curso`, `rpc_ficha_unidade`,
 `rpc_gtm_filtros`, `rpc_gtm_radar`, `rpc_gtm_consulta`, `rpc_gtm_calendario`, `rpc_gtm_tipo_demanda`,
-`rpc_gtm_fdi`, `rpc_gtm_mapeamento`.
+`rpc_gtm_fdi`, `rpc_gtm_mapeamento`, `rpc_exportar_skus`, `rpc_exportar_solicitacoes`.
 
 ### Aplicar no Supabase
 

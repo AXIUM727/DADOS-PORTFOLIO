@@ -45,7 +45,7 @@ export default {
       series: [{
         rotulo: 'Solicitações',
         dados: st.map(([, n]) => n),
-        cor: st.map(([s], i) => (s === 'PUBLICADA' ? R.CORES.destaque : [R.CORES.tinta, '#a9cbff', R.CORES.cinza, R.CORES.cinzaClaro, '#1f4fa3'][i % 5])),
+        cor: st.map(([s], i) => (s === 'PUBLICADA' ? R.CORES.destaque : [R.CORES.tinta, R.CORES.azulClaro, R.CORES.cinza, R.CORES.cinzaClaro, R.CORES.azulEscuro][i % 5])),
       }],
       opcoes: { cutout: '64%', plugins: { legend: { display: true, position: 'bottom' } } },
       descricao: st.map(([s, n]) => `${R.titulo(s)}: ${n}`).join('; '),

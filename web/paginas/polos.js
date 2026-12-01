@@ -11,7 +11,7 @@ const colunasGrupo = (chave, nome) => [
 ];
 
 // Uma cor por tipologia (a primeira em azul), estável entre atualizações.
-const CORES_TIPOLOGIA = [R.CORES.destaque, R.CORES.tinta, '#a9cbff', R.CORES.cinza, R.CORES.cinzaClaro];
+const CORES_TIPOLOGIA = [R.CORES.destaque, R.CORES.tinta, R.CORES.azulClaro, R.CORES.cinza, R.CORES.cinzaClaro];
 const horizontal = {
   indexAxis: 'y',
   scales: { x: { grid: { display: true } }, y: { grid: { display: false }, ticks: { autoSkip: false } } },
@@ -28,10 +28,12 @@ export default {
       <div id="p-kpis">${R.kpisCarregando(5)}</div>
       <div id="p-vazio"></div>
       <div class="grade" id="p-grade">
+        ${R.secao('Visão geral')}
         ${R.bloco({ id: 'p-tip-g', titulo: 'Por tipologia', largura: 'terco', conteudo: R.areaGrafico('g-p-tip') })}
         ${R.bloco({ id: 'p-op-g', titulo: 'SKUs por tipo de operação', largura: 'terco', conteudo: R.areaGrafico('g-p-op') })}
         ${R.bloco({ id: 'p-cob-g', titulo: 'Cobertura média', largura: 'terco',
           nota: 'Quanto do portfólio de polos da marca cada polo oferece, em média.', conteudo: R.areaGrafico('g-p-cob') })}
+        ${R.secao('Polo a polo')}
         ${R.bloco({ id: 'p-disp', titulo: 'Mapa dos polos', largura: 'dois-tercos',
           nota: 'Cada ponto é um polo: mais à direita, mais cursos; mais acima, mais SKUs. A cor é a tipologia.',
           conteudo: R.areaGrafico('g-p-disp', 'alto') })}
@@ -41,6 +43,7 @@ export default {
           nota: 'Cursos que a marca oferece em polos, mas em nenhum polo da tipologia.', conteudo: R.areaGrafico('g-p-aus') })}
         ${R.bloco({ id: 'p-media-g', titulo: 'Cursos por polo', largura: 'terco',
           nota: 'Média de cursos por polo em cada tipo de operação.', conteudo: R.areaGrafico('g-p-media') })}
+        ${R.secao('Detalhamento')}
         ${R.bloco({ id: 'p-tip', titulo: 'Tipologia', largura: 'inteiro' })}
         ${R.bloco({ id: 'p-op', titulo: 'Tipo de operação', largura: 'inteiro' })}
         ${R.bloco({ id: 'p-aus', titulo: 'Quais cursos faltam em cada tipologia', largura: 'inteiro' })}

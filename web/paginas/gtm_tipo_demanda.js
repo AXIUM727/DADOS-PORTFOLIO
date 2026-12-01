@@ -13,8 +13,10 @@ export default {
     return `
       <div id="t-kpis">${R.kpisCarregando(2)}</div>
       <div class="grade">
+        ${R.secao('Visão geral')}
         ${R.bloco({ id: 't-mes', titulo: 'Por mês previsto', largura: 'dois-tercos', conteudo: R.areaGrafico('g-t-mes') })}
         ${R.bloco({ id: 't-forma', titulo: 'Por forma de entrega', largura: 'terco', conteudo: R.areaGrafico('g-t-forma') })}
+        ${R.secao('Detalhamento')}
         ${R.bloco({ id: 't-marca', titulo: 'Por marca', largura: 'terco' })}
         ${R.bloco({ id: 't-lista', titulo: 'Solicitações', largura: 'dois-tercos' })}
       </div>`;

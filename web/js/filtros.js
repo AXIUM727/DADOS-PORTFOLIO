@@ -46,6 +46,8 @@ export const estado = {
 };
 
 let opcoesAtuais = {};
+let dadosRecentes = null; // últimos dados desenhados (usados na exportação)
+export const ultimosDados = () => dadosRecentes;
 let versao = 0;
 let filtroAberto = null;
 let temporizador = null;
@@ -122,6 +124,7 @@ export async function aplicarFiltros({ empilhar = false } = {}) {
     if (base && opcoesAtuais.atualizado_em) base.textContent = `Base: ${R.mesCurto(opcoesAtuais.atualizado_em)}`;
   }
   if (dados.status === 'fulfilled') {
+    dadosRecentes = dados.value;
     if (p.opcoes) Object.assign(opcoesAtuais, p.opcoes(dados.value));
     erroArea.innerHTML = '';
     document.getElementById('corpo-pagina').hidden = false;

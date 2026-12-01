@@ -21,6 +21,13 @@ export default {
 
   opcoes: (d) => ({ ciclo: d.ciclos }),
 
+  // O calendário é desenhado sem R.tabela; declara seus dados para a exportação.
+  exportaveis: (d) => (d?.marcos?.length ? [{
+    titulo: 'Calendário de captação',
+    colunas: ['Ciclo', 'Marca', 'Forma de entrega', 'Marco', 'Data'],
+    linhas: d.marcos.map((m) => [m.ciclo, R.titulo(m.marca), R.titulo(m.forma_entrega), R.titulo(m.tipo_marco), R.data(m.data)]),
+  }] : []),
+
   atualizar(d) {
     if (!d.marcos.length) {
       R.preencher('cal-ciclos', R.vazio('Nenhuma data neste recorte.', ''));

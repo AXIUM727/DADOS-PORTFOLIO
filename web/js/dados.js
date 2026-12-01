@@ -127,6 +127,21 @@ export async function rpc(nome, params = {}, { semCache = false } = {}) {
   return promessa;
 }
 
+// RPC que devolve linhas, buscada de 1000 em 1000 (limite do PostgREST).
+// Sem cache: é usada na exportação, que precisa do dado mais recente.
+export async function rpcPaginado(nome, params = {}, { aoProgresso = () => {}, tamanho = 1000, maximo = 500000 } = {}) {
+  const p = normalizar(params);
+  const linhas = [];
+  for (let de = 0; de < maximo; de += tamanho) {
+    const { data, error } = await cliente().rpc(nome, p).range(de, de + tamanho - 1);
+    if (error) throw traduzir(error);
+    linhas.push(...data);
+    aoProgresso(linhas.length);
+    if (data.length < tamanho) break;
+  }
+  return linhas;
+}
+
 export function limparCache() {
   cache.clear();
 }

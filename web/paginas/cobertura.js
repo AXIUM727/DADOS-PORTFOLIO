@@ -15,17 +15,21 @@ export default {
     return `
       <div id="cb-kpis">${R.kpisCarregando(5)}</div>
       <div class="grade">
+        ${R.secao('Visão geral')}
         ${R.bloco({ id: 'cb-ranking', titulo: 'Ranking de cobertura', largura: 'dois-tercos',
           nota: 'Em azul, as unidades abaixo da cobertura média.', conteudo: R.areaGrafico('g-cb-ranking', 'alto') })}
         ${R.bloco({ id: 'cb-base-g', titulo: 'Base × nichados', largura: 'terco', conteudo: R.areaGrafico('g-cb-base', 'alto') })}
+        ${R.secao('Por unidade')}
         ${R.bloco({ id: 'cb-unidades', titulo: 'Índice de cobertura por unidade', largura: 'inteiro',
           nota: 'Cursos da unidade ÷ cursos ativos da marca no mesmo recorte (o filtro de unidade não reduz o portfólio da marca). Clique em "ver" para listar os cursos ausentes.' })}
         ${R.bloco({ id: 'cb-ausentes', titulo: 'Cursos ausentes', largura: 'inteiro' })}
+        ${R.secao('Matrizes', 'Quanto mais forte o azul, mais oferta.')}
         ${R.bloco({ id: 'cb-matriz', titulo: 'Matriz curso × unidade', largura: 'inteiro',
-          nota: 'Número de SKUs de cada curso em cada unidade. Quanto mais escuro, mais SKUs.' })}
+          nota: 'Número de SKUs de cada curso em cada unidade.' })}
         ${R.bloco({ id: 'cb-formas', titulo: 'Matriz curso × forma de entrega', largura: 'dois-tercos',
           nota: 'Número de unidades que oferecem o curso em cada forma de entrega.' })}
         ${R.bloco({ id: 'cb-uma', titulo: 'Cursos com uma só forma de entrega', largura: 'terco' })}
+        ${R.secao('Distribuição do portfólio')}
         ${R.bloco({ id: 'cb-base', titulo: 'Portfólio base × nichados', largura: 'inteiro' })}
         ${R.bloco({ id: 'cb-municipio', titulo: 'Densidade por município', largura: 'dois-tercos' })}
         ${R.bloco({ id: 'cb-calor', titulo: 'Mapa de calor por região', largura: 'terco', nota: 'SKUs por região e área do conhecimento.' })}
@@ -82,7 +86,7 @@ export default {
         { rotulo: 'Cursos', chave: 'cursos', tipo: 'num' },
         { rotulo: 'Da marca', chave: 'cursos_marca', tipo: 'num' },
         { rotulo: 'Índice', html: (l) => R.barra(l.indice, 1, R.pct(l.indice)) },
-        { rotulo: 'Ausentes', tipo: 'num', html: (l) => `${R.num(l.ausentes)} <button type="button" class="link-acao" data-ver-ausentes="${l.cod_unidade}">ver</button>` },
+        { rotulo: 'Ausentes', tipo: 'num', valor: (l) => l.ausentes, html: (l) => `${R.num(l.ausentes)} <button type="button" class="link-acao" data-ver-ausentes="${l.cod_unidade}">ver</button>` },
       ],
     });
     document.getElementById('cb-unidades').onclick = (ev) => {

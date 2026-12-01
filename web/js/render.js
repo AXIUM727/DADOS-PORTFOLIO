@@ -61,23 +61,38 @@ export function cabecalho({ titulo: t, descricao, recorte = '' }) {
   return `
     <header class="pagina__cabeca">
       <h1 class="pagina__titulo" id="titulo-pagina" tabindex="-1">${esc(t)}</h1>
-      <p class="rotulo pagina__recorte" data-recorte>${recorte}</p>
+      <div class="pagina__acoes">
+        <p class="rotulo pagina__recorte" data-recorte>${recorte}</p>
+        <button type="button" class="botao botao--pequeno" data-exportar>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg>Exportar
+        </button>
+      </div>
       ${descricao ? `<p class="pagina__descricao">${esc(descricao)}</p>` : ''}
     </header>`;
 }
 
 export function bloco({ id, titulo: t, nota = '', largura = '', conteudo = '' }) {
   const classe = largura ? ` bloco--${largura}` : '';
+  // Blocos com gráfico ganham o botão "Ampliar" (abre em tela cheia).
+  const canvas = conteudo.match(/<canvas id="([^"]+)"/);
+  const ampliar = canvas
+    ? `<button type="button" class="bloco__acao" data-ampliar="${canvas[1]}" aria-label="Ampliar o gráfico ${esc(t)}">
+         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></svg>Ampliar</button>`
+    : '';
   return `
     <section class="bloco${classe}" aria-labelledby="${id}-titulo">
       <div class="bloco__cabeca">
-        <h2 class="bloco__titulo" id="${id}-titulo">${esc(t)}</h2>
-        <span class="rotulo" data-contagem="${id}"></span>
+        <h3 class="bloco__titulo" id="${id}-titulo">${esc(t)}</h3>
+        <span class="bloco__lado"><span class="rotulo" data-contagem="${id}"></span>${ampliar}</span>
       </div>
       ${nota ? `<p class="bloco__nota">${nota}</p>` : ''}
       <div id="${id}">${conteudo}</div>
     </section>`;
 }
+
+// Título de seção dentro da grade ("Visão geral", "Detalhamento").
+export const secao = (titulo_, texto = '') =>
+  `<div class="secao"><h2 class="secao__titulo">${esc(titulo_)}</h2>${texto ? `<p class="secao__texto">${esc(texto)}</p>` : ''}</div>`;
 
 export const areaGrafico = (id, altura = '') =>
   `<div class="grafico${altura ? ` grafico--${altura}` : ''}"><canvas id="${id}" role="img" aria-label=""></canvas></div>`;
@@ -324,6 +339,29 @@ export function esquecerTabelas() {
   tabelas.clear();
 }
 
+// ─── Tabelas para exportação ───────────────────────────────────────────
+// Valor "bruto" de uma célula: c.valor(l) se existir, senão o campo cru,
+// senão o texto do HTML desenhado (sem tags). c.exportar === false pula.
+const leitor = new DOMParser();
+const textoDoHtml = (html) => leitor.parseFromString(`<body>${html}</body>`, 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
+
+export function valorBruto(c, linha) {
+  if (c.valor) return c.valor(linha);
+  if (c.chave && !c.html) return linha[c.chave];
+  return c.html ? textoDoHtml(c.html(linha)) : '';
+}
+
+export function tabelasDaPagina() {
+  return [...tabelas.entries()]
+    .filter(([id, t]) => document.getElementById(id) && t.linhas.length)
+    .map(([id, t]) => ({
+      id,
+      titulo: document.getElementById(`${id}-titulo`)?.textContent || t.legenda || id,
+      colunas: t.colunas.filter((c) => c.exportar !== false),
+      linhas: t.linhas,
+    }));
+}
+
 // Barra proporcional dentro de célula. A largura é aplicada via CSSOM
 // (el.style), que a CSP permite, em vez de atributo style="" no HTML.
 // destaque = true pinta a barra de azul (ex.: o maior valor da coluna)
@@ -361,21 +399,34 @@ export const vazio = (titulo_, texto = '') =>
   `<div class="vazio"><strong>${esc(titulo_)}</strong>${esc(texto)}</div>`;
 
 // ─── Gráficos (Chart.js) ───────────────────────────────────────────────
-// Tema escuro: barras brancas, segunda série em cinza, azul como destaque.
-export const CORES = {
-  tinta: '#f4f4f1',
-  cinza: '#5f6f8f',
-  cinzaClaro: '#2b3650',
-  linha: '#1a2130',
-  texto: '#9aa6bd',
-  destaque: '#3d8bff',
-  fundo: '#07090d',
-};
-export const SERIE = [CORES.tinta, CORES.destaque, CORES.cinza, '#a9cbff', CORES.cinzaClaro];
+// As cores vêm das variáveis CSS do tema ativo (escuro ou claro). CORES e
+// SERIE são objetos mutáveis: lerCores() os atualiza quando o tema muda.
+export const CORES = {};
+export const SERIE = [];
+export function lerCores() {
+  const s = getComputedStyle(document.documentElement);
+  const v = (nome) => s.getPropertyValue(nome).trim();
+  Object.assign(CORES, {
+    tinta: v('--grafico-principal'),
+    cinza: v('--grafico-medio'),
+    cinzaClaro: v('--grafico-fraco'),
+    azulClaro: v('--grafico-azul-claro'),
+    azulEscuro: v('--grafico-azul-escuro'),
+    linha: v('--cinza-2'),
+    texto: v('--cinza-5'),
+    destaque: v('--destaque'),
+    fundo: v('--superficie'),
+    destaqueRgb: v('--destaque-rgb'),
+  });
+  SERIE.length = 0;
+  SERIE.push(CORES.tinta, CORES.destaque, CORES.cinza, CORES.azulClaro, CORES.cinzaClaro);
+}
+lerCores();
 
 // Preenchimento em degradê azul embaixo de linhas (precisa da área do gráfico).
-export function degrade(cor = '61, 139, 255', forca = 0.38) {
+export function degrade(cor = null, forca = 0.38) {
   return (ctx) => {
+    cor ??= CORES.destaqueRgb;
     const { chart } = ctx;
     const area = chart.chartArea;
     if (!area) return 'transparent';
@@ -387,23 +438,27 @@ export function degrade(cor = '61, 139, 255', forca = 0.38) {
 }
 
 let chartConfigurado = false;
+function coresDoChart() {
+  const C = window.Chart;
+  C.defaults.color = CORES.texto;
+  C.defaults.borderColor = CORES.linha;
+  C.defaults.plugins.tooltip.titleColor = CORES.fundo;
+  C.defaults.plugins.tooltip.bodyColor = CORES.fundo;
+  C.defaults.plugins.tooltip.backgroundColor = CORES.tinta;
+}
 function configurarChart() {
   if (chartConfigurado || !window.Chart) return;
   const C = window.Chart;
   C.defaults.font.family = getComputedStyle(document.body).fontFamily;
   C.defaults.font.size = 12;
-  C.defaults.color = CORES.texto;
-  C.defaults.borderColor = CORES.linha;
+  coresDoChart();
   C.defaults.maintainAspectRatio = false;
   C.defaults.animation.duration = reduzMovimento.matches ? 0 : 900;
   C.defaults.animation.easing = 'easeOutQuart';
-  C.defaults.plugins.tooltip.titleColor = CORES.fundo;
-  C.defaults.plugins.tooltip.bodyColor = CORES.fundo;
   C.defaults.plugins.tooltip.titleFont = { weight: '600' };
   C.defaults.plugins.legend.labels.boxWidth = 10;
   C.defaults.plugins.legend.labels.boxHeight = 10;
   C.defaults.plugins.legend.align = 'start';
-  C.defaults.plugins.tooltip.backgroundColor = CORES.tinta;
   C.defaults.plugins.tooltip.cornerRadius = 8;
   C.defaults.plugins.tooltip.padding = 10;
   C.defaults.plugins.tooltip.callbacks.label = (ctx) => {
@@ -419,6 +474,18 @@ function configurarChart() {
 }
 
 const graficos = new Map(); // id do canvas -> instância
+const configs = new Map();  // id do canvas -> última configuração (para ampliar e exportar)
+
+// Troca de tema: relê as cores e destrói os gráficos; a próxima
+// atualização da página os recria já com as cores novas.
+export function trocarCoresDosGraficos() {
+  lerCores();
+  if (window.Chart && chartConfigurado) coresDoChart();
+  for (const chart of graficos.values()) chart.destroy();
+  graficos.clear();
+}
+
+export const configDoGrafico = (id) => configs.get(id);
 
 /**
  * Cria o gráfico na primeira vez e, nas seguintes, só troca os dados e chama
@@ -430,6 +497,7 @@ export function grafico(id, { tipo = 'bar', rotulos = [], series, opcoes = {}, d
   const canvas = document.getElementById(id);
   if (!canvas || !window.Chart) return null;
   canvas.setAttribute('aria-label', descricao);
+  configs.set(id, { tipo, rotulos, series, opcoes, descricao });
   // Bloco ainda fora da tela: o gráfico nasce (e anima) quando aparecer.
   const bloco = canvas.closest('.revelar');
   if (bloco && !bloco.classList.contains('visivel') && !graficos.has(id)) {

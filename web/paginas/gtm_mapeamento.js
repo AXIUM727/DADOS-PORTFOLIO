@@ -12,9 +12,11 @@ export default {
     return `
       <div id="m-kpis">${R.kpisCarregando(4)}</div>
       <div class="grade">
+        ${R.secao('O que mais pedem')}
         ${R.bloco({ id: 'm-tema', titulo: 'Por tema', largura: 'dois-tercos',
           nota: 'Ordenado pelo número de pedidos. O tempo total indica onde a automação devolve mais horas.' })}
         ${R.bloco({ id: 'm-area-g', titulo: 'Quem pede', largura: 'terco', conteudo: R.areaGrafico('g-m-area', 'alto') })}
+        ${R.secao('Registro completo')}
         ${R.bloco({ id: 'm-linhas', titulo: 'Registro', largura: 'inteiro' })}
       </div>`;
   },

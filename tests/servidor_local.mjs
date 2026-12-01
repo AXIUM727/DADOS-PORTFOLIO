@@ -100,8 +100,10 @@ async function assinatura(nome) {
     from pg_proc p
     cross join lateral unnest(p.proargnames, p.proargtypes::oid[]) as a(nome, tipo)
     where p.pronamespace = 'public'::regnamespace and p.proname = $1`, [nome]);
-  const mapa = rows.length || (await db.query(`select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = $1`, [nome])).rows.length
-    ? new Map(rows.map((r) => [r.nome, r.tipo])) : null;
+  const { rows: proc } = await db.query(
+    `select proretset from pg_proc where pronamespace = 'public'::regnamespace and proname = $1`, [nome]);
+  const mapa = proc.length ? new Map(rows.map((r) => [r.nome, r.tipo])) : null;
+  if (mapa) mapa.conjunto = proc[0].proretset; // devolve várias linhas (setof/table)
   assinaturas.set(nome, mapa);
   return mapa;
 }
@@ -124,10 +126,16 @@ async function rotear(req, res) {
     const nomes = Object.keys(corpo);
     const desconhecido = nomes.find((n) => !args.has(n));
     if (desconhecido) return erroPg(res, 404, 'PGRST202', `Parâmetro ${desconhecido} não existe em ${mRpc[1]}.`);
-    const sql = `select public.${mRpc[1]}(${nomes.map((n, i) => `${n} => $${i + 1}::${args.get(n)}`).join(', ')}) as r`;
+    const chamada = `public.${mRpc[1]}(${nomes.map((n, i) => `${n} => $${i + 1}::${args.get(n)}`).join(', ')})`;
+    // Funções que devolvem linhas: paginação com offset/limit, como o PostgREST.
+    const offset = Math.max(0, Number(url.searchParams.get('offset')) || 0);
+    const limite = Math.min(1000, Number(url.searchParams.get('limit')) || 1000);
+    const sql = args.conjunto
+      ? `select t.* from ${chamada} as t offset ${offset} limit ${limite}`
+      : `select ${chamada} as r`;
     try {
       const r = await comoPapel(db, quem.papel, quem.email, sql, nomes.map((n) => corpo[n]));
-      return enviar(res, 200, r.rows[0].r);
+      return enviar(res, 200, args.conjunto ? r.rows : r.rows[0].r);
     } catch (e) {
       const status = STATUS_PG[e.code] ?? 400;
       return erroPg(res, e.code === '42501' && quem.papel === 'anon' ? 401 : status, e.code, e.message);
